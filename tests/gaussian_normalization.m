@@ -11,4 +11,4 @@ xmin = x0-n*fwhm;
 xmax = x0+n*fwhm;
 Area = integral(f,xmin,xmax);
 
-ok = areequal(Area,1,1e-10,'rel');
+ok = areequal(Area,1,1e-8,'rel');

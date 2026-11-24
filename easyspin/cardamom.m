@@ -205,7 +205,7 @@ logmsg(Opt.Verbosity);
 % -------------------------------------------------------------------------
 
 [Sys,err] = validatespinsys(Sys);
-error(err);
+if ~isempty(err), error(err); end
 
 if Sys.nElectrons>1, error('cardamom does not support more than one electron.'); end
 if Sys.nNuclei>1, error('cardamom does not support more than one nucleus.'); end

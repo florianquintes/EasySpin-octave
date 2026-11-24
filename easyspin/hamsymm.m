@@ -49,7 +49,7 @@ function [PGroup,RMatrix] = hamsymm(Sys)
 if nargin==0, help(mfilename); return; end
 
 [Sys,err] = validatespinsys(Sys);
-error(err);
+if ~isempty(err), error(err); end
 
 % For calculations using photoselection, accurate results are in general only
 % obtained if considering the full sphere (for specific combinations of tdm and

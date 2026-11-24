@@ -64,7 +64,7 @@ logmsg(1,'-general-----------------------------------------------');
 % Process Opt.separate
 if ~isfield(Opt,'separate'), Opt.separate = ''; end
 [separateOutput,err] = parseoption(Opt,'separate',{'','components','transitions','orientations','sites'});
-error(err);
+if ~isempty(err), error(err); end
 separateComponentSpectra = separateOutput==2;
 separateTransitionSpectra = separateOutput==3;
 separateOrientationSpectra = separateOutput==4;
@@ -223,7 +223,7 @@ end
 % has them.
 if isfield(Opt,'SimulationMode')
   [~,err] = parseoption(Opt,'SimulationMode',{'fast','thyme'});
-  error(err);
+  if ~isempty(err), error(err); end
 else
   if iscell(Sys), SysList = Sys; else, SysList = {Sys}; end
   hasInitState = @(S) isfield(S,'initState') && ~isempty(S.initState);
@@ -724,7 +724,7 @@ end
 %===============================================================================
 [Sys,err] = validatespinsys(Sys);
 
-error(err);
+if ~isempty(err), error(err); end
 if Sys.MO_present
   error('saffron does not support Sys.Ham* parameters.');
 end

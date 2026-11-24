@@ -8,7 +8,7 @@ if ~isfield(Sys,'Nucs'), Sys.Nucs = ''; end
 
 % Validate spin system
 [Sys,err] = validatespinsys(Sys);
-error(err);
+if ~isempty(err), error(err); end
 if Sys.MO_present, error('saffron/spidyan do not support general parameters!'); end
 if any(Sys.L(:)), error('saffron/spidyan do not support L!'); end
 

@@ -55,7 +55,7 @@ useSparseMatrices = strcmp(opt,'sparse');
 
 % Validate spin system
 [Sys,err] = validatespinsys(SpinSystem);
-error(err);
+if ~isempty(err), error(err); end
 
 % Vector of all spin quantum numbers
 spins = Sys.Spins;

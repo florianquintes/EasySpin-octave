@@ -185,7 +185,7 @@ end
 % Process Opt.separate
 if ~isfield(Opt,'separate'), Opt.separate = ''; end
 [separateOutput,err] = parseoption(Opt,'separate',{'','components','transitions','orientations','sites'});
-error(err);
+if ~isempty(err), error(err); end
 separateComponentSpectra = separateOutput==2;
 separateTransitionSpectra = separateOutput==3;
 separateOrientationSpectra = separateOutput==4;
@@ -290,7 +290,7 @@ PerturbOrder = Opt.perturbOrder;
 %-------------------------------------------------------------------------
 
 [Sys,err] = validatespinsys(Sys);
-error(err);
+if ~isempty(err), error(err); end
 if Sys.MO_present, error('garlic does not support Sys.Ham* parameters!'); end
 if any(Sys.L(:)), error('garlic does not support Sys.L!'); end
 

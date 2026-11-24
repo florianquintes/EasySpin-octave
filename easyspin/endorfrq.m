@@ -62,7 +62,7 @@ Info = struct;
 % Process spin system.
 %---------------------------------------------------------------------
 [Sys,err] = validatespinsys(Sys);
-error(err);
+if ~isempty(err), error(err); end
 if Sys.nNuclei==0
   error('The system doesn''t contain any nuclei.');
 end

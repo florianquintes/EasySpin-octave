@@ -25,7 +25,7 @@ end
 useSparseMatrices = strcmp(Options,'sparse');
 
 [Sys,err] = validatespinsys(SpinSystem);
-error(err);
+if ~isempty(err), error(err); end
 
 nNuclei = Sys.nNuclei;
 

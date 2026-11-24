@@ -36,7 +36,7 @@ switch program
     usePotential = ~isempty(Sys.Potential) && ~all(Sys.Potential(:,4)==0);
     
     [Dynamics,err] = processdynamics(Dynamics,FieldSweep);
-    error(err);
+    if ~isempty(err), error(err); end
     
     varargout = {Dynamics,Potential,usePotential};
     
@@ -64,7 +64,7 @@ switch program
     if isfield(Sys,'lw'), Dynamics.lw = Sys.lw; end
     
     [Dynamics,err] = processdynamics(Dynamics,FieldSweep,isDiffSim);
-    error(err);
+    if ~isempty(err), error(err); end
     
     varargout = {Dynamics};%,Potential,usePotential}
 
@@ -111,7 +111,7 @@ switch program
     
     % FieldSweep not implemented for stochtraj yet
     [Dynamics, err] = processdynamics(Dynamics,[],isDiffSim);
-    error(err);
+    if ~isempty(err), error(err); end
 
     varargout = {Dynamics,Sim};
 

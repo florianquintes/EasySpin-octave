@@ -196,7 +196,7 @@ if ~isfield(Opt,'IsoCutoff'), Opt.IsoCutoff = 1e-4; end
 % Process Opt.separate
 if ~isfield(Opt,'separate'), Opt.separate = ''; end
 [separateOutput,err] = parseoption(Opt,'separate',{'','components','transitions','orientations','sites'});
-error(err);
+if ~isempty(err), error(err); end
 separateComponentSpectra = separateOutput==2;
 separateTransitionSpectra = separateOutput==3;
 separateOrientationSpectra = separateOutput==4;
@@ -209,7 +209,7 @@ end
 % in Opt.methodID (1 matrix, 2 perturbation theory)
 if ~isfield(Opt,'Method'), Opt.Method = 'matrix'; end
 [Method,err] = parseoption(Opt,'Method',{'matrix','perturb','perturb1','perturb2'});
-error(err);
+if ~isempty(err), error(err); end
 switch Method
   case 1, Opt.PerturbOrder = 0; Method = 1;
   case 2, Opt.PerturbOrder = 1; Method = 2;
@@ -331,7 +331,7 @@ separateSiteSpectra = separateOutput==5;
 %==========================================================================
 
 [Sys,err] = validatespinsys(Sys);
-error(err);
+if ~isempty(err), error(err); end
 if Sys.MO_present, error('salt does not support Sys.Ham* parameters.'); end
 if any(Sys.L(:)), error('salt does not support Sys.L.'); end
 

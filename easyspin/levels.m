@@ -78,7 +78,7 @@ end
 
 % Check spin system
 [Sys,err] = validatespinsys(SpinSystem);
-error(err);
+if ~isempty(err), error(err); end
 
 % Pre-calculate spin Hamiltonian components
 [H0,muxM,muyM,muzM] = ham(Sys);

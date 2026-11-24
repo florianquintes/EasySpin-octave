@@ -69,7 +69,12 @@ err = full(err);
 if nargout>1
   for k = 2:stepsDone
     t1 = sqrt(beta(k))/alpha(k-1);
-    T1(k-1) = t1*sign(real(t1));  %#ok
+    s_ = sign(real(t1));
+    if s_==0
+      % t1 is purely imaginary: keep it as is. sign(0) would zero it.
+      s_ = 1;
+    end
+    T1(k-1) = t1*s_;  %#ok
     %T1(k-1) = t1;
     T0(k)  = 1/alpha(k) + beta(k)/alpha(k-1);  %#ok
   end

@@ -6,7 +6,7 @@
 function subSys = anisosubsys(Sys,lw)
 
 [subSys,err] = validatespinsys(Sys);
-error(err);
+if ~isempty(err), error(err); end
 
 if nargin==1
   lw = subSys.lwAnisoG;
@@ -28,6 +28,6 @@ subSys = nucspinrmv(subSys,find(rmv));
 
 subSys.processed = 0;
 [subSys,err] = validatespinsys(subSys);
-error(err);
+if ~isempty(err), error(err); end
 
 end

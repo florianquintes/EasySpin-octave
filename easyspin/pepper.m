@@ -210,7 +210,7 @@ if ~isfield(Opt,'IsoCutoff'), Opt.IsoCutoff = 1e-3; end
 % Process Opt.separate
 if ~isfield(Opt,'separate'), Opt.separate = ''; end
 [separateOutput,err] = parseoption(Opt,'separate',{'','components','transitions','orientations','sites'});
-error(err);
+if ~isempty(err), error(err); end
 
 summedOutput = separateOutput==1;
 separateTransitionSpectra = separateOutput==3;
@@ -241,10 +241,10 @@ Opt = adddefaults(Opt,DefaultOpt);
 % Method, stored as an index in Opt.methodID (+10 for frequency sweeps)
 if FieldSweep
   [Method,err] = parseoption(Opt,'Method',{'eig','matrix','perturb','perturb1','perturb2','hybrid'});
-  error(err);
+  if ~isempty(err), error(err); end
 else
   [Method,err] = parseoption(Opt,'Method',{'matrix','perturb','perturb1','perturb2','hybrid'});
-  error(err);
+  if ~isempty(err), error(err); end
   Method = Method + 10;
 end
 Opt.methodID = Method;
@@ -345,7 +345,7 @@ separateSiteSpectra = separateOutput==5;
 %=======================================================================
 
 [Sys,err] = validatespinsys(Sys);
-error(err);
+if ~isempty(err), error(err); end
 
 if any(Sys.n>1)
   error('pepper does not support sets of equivalent nuclei (Sys.n>1).');

@@ -31,7 +31,7 @@ end
 sparseResult = strcmp(opt,'sparse');
 
 [System,err] = validatespinsys(System);
-error(err);
+if ~isempty(err), error(err); end
 
 % Special cases: no orbital angular momemta L, or .soc not given or all zero
 H = sparse(System.nStates,System.nStates);

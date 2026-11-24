@@ -80,7 +80,7 @@ logmsg(Opt.Verbosity);
 % Process Spin system.
 %---------------------------------------------------------------------
 [Sys,err] = validatespinsys(Sys);
-error(err);
+if ~isempty(err), error(err); end
 
 DefaultSystem.lw = 0;
 DefaultSystem.A=0;
@@ -262,7 +262,7 @@ if Sys.nNuclei>=1 && Opt.Hybrid
   CoreSys.processed = false;
   CoreSys = rmfield(CoreSys,'lwpp');
   [CoreSys,err] = validatespinsys(CoreSys);
-  error(err);
+  if ~isempty(err), error(err); end
   
   % Prepare terms for nuclear Hamiltonians
   for iiNuc = nPerturbNuclei:-1:1

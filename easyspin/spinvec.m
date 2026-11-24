@@ -11,7 +11,7 @@ function vec = spinvec(System)
 if nargin==0, help(mfilename); return; end
 
 [Sys,err] = validatespinsys(System);
-error(err);
+if ~isempty(err), error(err); end
 
 vec = Sys.Spins;
 

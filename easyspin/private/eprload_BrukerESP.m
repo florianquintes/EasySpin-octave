@@ -15,7 +15,7 @@ if ismember(FileExtension,{'.PAR','.SPC'})
   SpcExtension = upper(SpcExtension);
 end
 [Parameters,err] = eprload_readPARfile([FullBaseName,ParExtension]);
-error(err);
+if ~isempty(err), error(err); end
 
 % FileType: flag for specific file format
 % w   Windows machines, WinEPR

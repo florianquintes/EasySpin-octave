@@ -104,11 +104,20 @@ evenLp = all(mod(Lp,2)==0);
 evenMp = all(mod(Mp,2)==0);
 evenKp = all(mod(Kp,2)==0);
 
-% Abbreviations for 1D, 2D, and 3D integrals
-int_b = @(f) integral(f,0,pi,'AbsTol',PeqIntAbsTol,'RelTol',PeqIntRelTol);
-int_ab = @(f) integral2(f,0,2*pi,0,pi,'AbsTol',PeqIntAbsTol,'RelTol',PeqIntRelTol);
-int_bc = @(f) integral2(f,0,pi,0,2*pi,'AbsTol',PeqIntAbsTol,'RelTol',PeqIntRelTol);
-int_abc = @(f) integral3(f,0,2*pi,0,pi,0,2*pi,'AbsTol',PeqIntAbsTol,'RelTol',PeqIntRelTol);
+% Abbreviations for 1D, 2D, and 3D integrals.
+% Octave's integral functions cannot handle complex-valued integrands,
+% so there the real and imaginary parts are integrated separately.
+if is_octave
+  int_b = @(f) complexsplit1(@(g)integral(g,0,pi,'AbsTol',PeqIntAbsTol,'RelTol',PeqIntRelTol),f);
+  int_ab = @(f) complexsplit1(@(g)integral2(g,0,2*pi,0,pi,'AbsTol',PeqIntAbsTol,'RelTol',PeqIntRelTol),f);
+  int_bc = @(f) complexsplit1(@(g)integral2(g,0,pi,0,2*pi,'AbsTol',PeqIntAbsTol,'RelTol',PeqIntRelTol),f);
+  int_abc = @(f) complexsplit1(@(g)integral3(g,0,2*pi,0,pi,0,2*pi,'AbsTol',PeqIntAbsTol,'RelTol',PeqIntRelTol),f);
+else
+  int_b = @(f) integral(f,0,pi,'AbsTol',PeqIntAbsTol,'RelTol',PeqIntRelTol);
+  int_ab = @(f) integral2(f,0,2*pi,0,pi,'AbsTol',PeqIntAbsTol,'RelTol',PeqIntRelTol);
+  int_bc = @(f) integral2(f,0,pi,0,2*pi,'AbsTol',PeqIntAbsTol,'RelTol',PeqIntRelTol);
+  int_abc = @(f) integral3(f,0,2*pi,0,pi,0,2*pi,'AbsTol',PeqIntAbsTol,'RelTol',PeqIntRelTol);
+end
 
 % Calculate partition sum Z for Peq = exp(-U)/Z
 if zeroMp && zeroKp
@@ -206,4 +215,11 @@ end
     end
   end
 
+end
+
+function Int = complexsplit1(intfcn,f)
+% Integrate a possibly complex-valued integrand by integrating its real
+% and imaginary parts separately (Octave's integral functions are
+% real-only)
+Int = intfcn(@(varargin)real(f(varargin{:}))) + 1i*intfcn(@(varargin)imag(f(varargin{:})));
 end

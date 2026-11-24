@@ -18,7 +18,7 @@ function H = ham_zf(SpinSystem,idxElectrons,opt)
 if nargin==0, help(mfilename); return; end
 
 [Sys,err] = validatespinsys(SpinSystem);
-error(err);
+if ~isempty(err), error(err); end
 
 if nargin<2, idxElectrons = []; end
 if nargin<3, opt = ''; end

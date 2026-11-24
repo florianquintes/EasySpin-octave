@@ -123,7 +123,7 @@ for i = nDims:-1:1
 end
 
 % Convolve with general outer product of line decays
-out = fftn(ifftn(spec,[NN 1]) .* xouter(LineDecay{:}));
+out = fftn(ifftn(spec,[NN(:).',ones(1,ndims(spec)-nDims)]) .* xouter(LineDecay{:}));
 out = prod(NN)/prod(steps.^deriv) * out;
 
 % Extract original range and reshape to original shape

@@ -38,7 +38,7 @@ if nargin<3, Options = struct; end
 % Process spin system.
 %----------------------------------------------------------------------
 [Sys,err] = validatespinsys(Sys);
-error(err);
+if ~isempty(err), error(err); end
 
 % Process Parameters.
 %----------------------------------------------------------------------

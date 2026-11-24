@@ -25,7 +25,7 @@ logmsg(Opt.Verbosity);
 % Spin system
 %------------------------------------------------------
 [Sys,err] = validatespinsys(Sys);
-error(err);
+if ~isempty(err), error(err); end
 if Sys.nElectrons~=1
   err = 'Perturbation theory available only for systems with 1 electron.';
 end
@@ -44,7 +44,7 @@ end
 if isfield(Sys,'nn') && any(Sys.nn(:)~=0)
   err = 'Nuclear-nuclear couplings not supported with perturbation theory. Use matrix diagonalization.';
 end
-error(err);
+if ~isempty(err), error(err); end
 
 S = Sys.S;
 highSpin = (S>1/2);
@@ -123,7 +123,7 @@ end
 if p_temperature(Exp)
   err = 'ENDOR temperature effects are not supported with perturbation theory. Use matrix diagonalization.';
 end
-error(err);
+if ~isempty(err), error(err); end
 
 % Excitation width: [] or Inf means all spins are excited
 if ~isfield(Exp,'ExciteWidth'), Exp.ExciteWidth = []; end

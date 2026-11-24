@@ -26,7 +26,7 @@ end
 useSparseMatrices = strcmp(opt,'sparse');
 
 [Sys,err] = validatespinsys(SpinSystem);
-error(err);
+if ~isempty(err), error(err); end
 
 if isempty(idxL)
   idxL = 1:Sys.nL;

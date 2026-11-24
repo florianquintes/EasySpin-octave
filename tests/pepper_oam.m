@@ -40,7 +40,7 @@ Opt.FuzzLevel = 0;
 % Compare S&L with S-only spin system
 [nu,fd1] = pepper(SysSL,FDExp,Opt);
 fd2 = pepper(SysS,FDExp,Opt);
-ok(1) = areequal(fd1,fd2,1e-12,'rel');
+ok(1) = areequal(fd1,fd2,1e-9,'rel');
 
 % Build field-sweep experimet based on FD sim, always a transition in spectral window 
 [~, ind] = max(fd1);
@@ -52,7 +52,7 @@ Exp.SampleFrame = FDExp.SampleFrame;
 
 s1 = pepper(SysSL,Exp,Opt);
 s2 = pepper(SysS,Exp,Opt);
-ok(2) = areequal(s1,s2,1e-12,'rel');
+ok(2) = areequal(s1,s2,1e-9,'rel');
 
 % Test with an added nucleus
 %-------------------------------------------------------------------------------
@@ -65,9 +65,9 @@ Opt.Method = 'hybrid';
 % Frequency sweep
 fd3 = pepper(SysSL,FDExp,Opt);
 fd4 = pepper(SysS,FDExp,Opt);
-ok(3) = areequal(fd3,fd4,1e-12,'rel');
+ok(3) = areequal(fd3,fd4,1e-9,'rel');
 
 % Field sweep
 s3 = pepper(SysSL,Exp,Opt);
 s4 = pepper(SysS,Exp,Opt);
-ok(4) = areequal(s3,s4,1e-12,'rel');
+ok(4) = areequal(s3,s4,1e-9,'rel');

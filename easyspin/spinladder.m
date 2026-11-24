@@ -54,7 +54,7 @@ if numel(Sys.S)~=2
 end
 
 [Sys_,err] = validatespinsys(Sys);
-error(err);
+if ~isempty(err), error(err); end
 nNuclei = Sys_.nNuclei;
 
 if isfield(Sys_,'ee2') && Sys_.ee2~=0

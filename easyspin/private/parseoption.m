@@ -22,7 +22,7 @@ else
 end
 
 if nargout<2
-  error(err);
+  if ~isempty(err), error(err); end
 end
 
 end

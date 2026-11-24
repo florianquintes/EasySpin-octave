@@ -221,7 +221,7 @@ else  % full Hamiltonian is output
 
   % Validate spin system
   [Sys,err] = validatespinsys(SpinSystem);
-  error(err);
+  if ~isempty(err), error(err); end
 
   % Vector of spin quantum numbers
   SpinVec = Sys.Spins;

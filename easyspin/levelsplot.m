@@ -548,7 +548,7 @@ function popInfo = populationsetup(Sys,Exp)
 popInfo = [];
 
 [Sys_,err] = validatespinsys(Sys);
-error(err);
+if ~isempty(err), error(err); end
 
 if ~isempty(Sys_.initState)
   rho = Sys_.initState{1};

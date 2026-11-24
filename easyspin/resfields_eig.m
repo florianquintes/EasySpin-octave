@@ -74,7 +74,7 @@ OldWarningState = warning('off');
 % Process SpinSystem structure.
 %===================================================================
 [Sys,err] = validatespinsys(Sys);
-error(err);
+if ~isempty(err), error(err); end
 
 % Process Parameter structure.
 %===================================================================

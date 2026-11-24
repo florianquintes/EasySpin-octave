@@ -41,7 +41,7 @@ useSparseMatrices = strcmp(opt,'sparse');
 
 % Validate spin system.
 [Sys,err] = validatespinsys(System);
-error(err);
+if ~isempty(err), error(err); end
 
 % Get spin vector and space dimension
 SpinVec = Sys.Spins;

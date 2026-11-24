@@ -44,7 +44,7 @@ else
 end
 
 [Sys,err] = validatespinsys(SpinSystem);
-error(err);
+if ~isempty(err), error(err); end
 
 if ~isempty(B0)
   if ~isnumeric(B0) || numel(B0)~=3 || ~isreal(B0)

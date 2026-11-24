@@ -35,7 +35,7 @@ end
 sparseResult = strcmp(opt,'sparse');
 
 [System,err] = validatespinsys(System);
-error(err);
+if ~isempty(err), error(err); end
 
 sys = spinvec(System);
 n = prod(2*sys+1);

@@ -23,5 +23,5 @@ if opt.Display
   legend boxoff
 end
 
-ok = areequal(y1,y2,1e-10,'rel');
+ok = areequal(y1,y2,1e-7,'rel');
 

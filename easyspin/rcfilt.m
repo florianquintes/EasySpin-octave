@@ -39,7 +39,7 @@ if numel(SampleTime)~=1, err = 'Sampling time must be a scalar!'; end
 if TimeConstant<0, err = 'Time constant must be positive or zero!'; end
 if SampleTime<=0, err = 'Sampling time must be positive!'; end
 if all(~strcmp(UpDown,{'up','down','dn'})), err = 'Specify either ''up'' or ''down''.'; end
-error(err);
+if ~isempty(err), error(err); end
 
 RowVector = isrow(y);
 if RowVector

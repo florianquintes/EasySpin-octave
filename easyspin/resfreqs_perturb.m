@@ -58,7 +58,7 @@ logmsg(Opt.Verbosity);
 % Spin system
 %------------------------------------------------------
 [Sys,err] = validatespinsys(Sys);
-error(err);
+if ~isempty(err), error(err); end
 S = Sys.S;
 highSpin = any(S>1/2);
 
@@ -81,7 +81,7 @@ end
 if any(ismember({Sys.StrainData.Tensors.type},{'Q','sigma'}))
   err = 'Sys.StrainPars: strains of Sys.Q/Sys.sigma are not supported by perturbation theory, which omits nuclear quadrupole and nuclear Zeeman terms. Use matrix diagonalization (Opt.Method=''matrix'').';
 end
-error(err);
+if ~isempty(err), error(err); end
 
 computeStrains = ~isempty(Sys.StrainData.Tensors) && nargout>2;
 
@@ -167,7 +167,7 @@ elseif Exp.Field<0
   err = 'Exp.Field cannot be negative. Negative fields are only supported for field sweeps.';
 end
 
-error(err);
+if ~isempty(err), error(err); end
 
 [xi1,xik,nB1,nk,nB0_L,mwmode] = p_excitationgeometry(Exp.mwMode);
 

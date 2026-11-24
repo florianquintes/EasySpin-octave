@@ -15,7 +15,7 @@ if nargin==0, help(mfilename); return; end
 
 if isstruct(SpinSystem)
   [Sys,err] = validatespinsys(SpinSystem);
-  error(err);
+  if ~isempty(err), error(err); end
   S = Sys.S;
   I = Sys.I;
   L = Sys.L;

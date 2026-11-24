@@ -66,7 +66,7 @@ logmsg(Opt.Verbosity);
 % Spin system
 %------------------------------------------------------
 [Sys,err] = validatespinsys(Sys);
-error(err);
+if ~isempty(err), error(err); end
 S = Sys.S;
 highSpin = any(S>1/2);
 
@@ -85,7 +85,7 @@ end
 if ~isempty(Sys.initState)
   err = 'Sys.initState is not supported by resfields_perturb.';
 end
-error(err);
+if ~isempty(err), error(err); end
 
 if Sys.fullg
   g = Sys.g;
