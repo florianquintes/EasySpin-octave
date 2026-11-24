@@ -6,7 +6,8 @@ EasySpin is a MATLAB toolbox for analyzing, simulating and fitting EPR spectra a
 
 - `easyspin/`: public toolbox functions, one per file. `functionSignatures.json` holds tab-completion signatures for the public functions. `estest` is the test runner.
 - `easyspin/private/`: internal helpers that only `easyspin/*.m` can call.
-- `tests/`: one test per file, named `<function>_<description>.m`. Regression reference data is in `tests/data/`, and test helpers such as `areequal` are in `tests/private/`. See [Tests](#tests).
+- `tests/`: one test per file, named `<function>_<description>.m` (a filename only counts as a test if it contains `_`). Regression reference data is in `tests/data/`, and test helpers such as `areequal` are in `tests/private/`. See [Tests](#tests).
+- `tests/references/`: deterministic reference spectra for the Octave port (`gen_*.m` generators run in MATLAB, `checkreferences.m` compares in MATLAB or Octave). See `tests/references/README.md`. Do not run MATLAB here without a license; generation happens on a separate machine.
 - `docsrc/`: hand-written HTML documentation (see [Documentation](#documentation)).
 - `examples/`: example scripts grouped by topic.
 - `releasing/`: build and doc scripts (`docbuilder.pl`, `buildsystem/esbuild.m`).
@@ -68,6 +69,8 @@ matlab -batch "addpath('easyspin'); estest resfields* pepper* eigfields*"
 - **Never run the full suite (plain `estest`).** It takes very long. Run only the patterns for the functions you changed, plus the callers that are affected. Note that `estest * -t` is parsed as `estest()*(-t)` and runs the full suite.
 - Tests for `cardamom`, `saffron` and `spidyan` are very slow. Avoid running them unless there are edits to those functions.
 - Only regenerate reference data (`-r`) when you are sure the new results are correct.
+- Tests cannot call `easyspin/private/` functions directly. Use `runprivate('name',...)` (in `easyspin/`) instead.
+- A new regression test must be run once with `-r` so `estest` stores its reference data in `tests/data/`; with `-r` the test should return `ok = []` so it reports as `not tested`.
 
 ## Documentation
 
