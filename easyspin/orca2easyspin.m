@@ -126,9 +126,10 @@ for iSys = 1:numel(Sys)
   keep = Amax>abs(HyperfineCutoff) | (Amax==0 & hasQ);
   Sys(iSys).Nucs = nuclist2string(Nucs(keep));
   Sys(iSys).NucsIdx = Sys(iSys).NucsIdx(keep);
-  for f = perNucFields
-    if isfield(Sys,f{1}) && ~isempty(Sys(iSys).(f{1}))
-      Sys(iSys).(f{1}) = Sys(iSys).(f{1})(keep,:);
+  for iF = 1:numel(perNucFields)
+    f = perNucFields{iF};
+    if isfield(Sys,f) && ~isempty(Sys(iSys).(f))
+      Sys(iSys).(f) = Sys(iSys).(f)(keep,:);
     end
   end
 end

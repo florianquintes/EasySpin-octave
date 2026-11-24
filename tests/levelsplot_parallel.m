@@ -7,7 +7,7 @@ Exp = struct('mwFreq',9.5,'mwMode','parallel');
 
 hFig = figure('Visible','off');
 levelsplot(Sys,'z',[0 600],Exp);
-data = sortrows(vertcat(findobj(hFig,'Tag','transition').UserData),3);
+data = sortrows(cellwrap(get(findobj(hFig,'Tag','transition'),'UserData')),3);
 close(hFig);
 
 Exp.Range = [0 600];
@@ -19,3 +19,10 @@ keep = Int>=1e-6;
 ref = sortrows([Tr(keep,:) B(keep) Int(keep)],3);
 
 ok = ~isempty(data) && size(data,1)==size(ref,1) && all(abs(data(:)-ref(:))<1e-6);
+
+end
+
+function v = cellwrap(c)
+% get() on a single handle returns the value, on several handles a cell array
+if iscell(c), v = vertcat(c{:}); else, v = c; end
+end

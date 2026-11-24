@@ -68,6 +68,18 @@ if isempty(EasySpinPath)
   error('EasySpin is not on the MATLAB path!');
 end
 
+% Octave keeps relative path entries as given, and drops them when they
+% become invalid after the directory change below. Convert them to
+% absolute paths first. (MATLAB stores relative addpath arguments as
+% absolute paths, so nothing needs to be done there.)
+if is_octave
+  pathEntries = strsplit(path(),pathsep);
+  isRelative = @(s)~isempty(s) && s(1)~=filesep && ~(ispc && numel(s)>1 && s(2)==':');
+  pathEntries = cellfun(@(s)mergeRelativeTo(s,pwd,isRelative(s)),pathEntries,'UniformOutput',false);
+  path(strjoin(pathEntries,pathsep));
+  EasySpinPath = fileparts(which('easyspin'));
+end
+
 % Change to tests folder, and change back when done (also on error or Ctrl+C)
 testsDir = fullfile(fileparts(EasySpinPath),'tests');
 if ~isfolder(testsDir)
@@ -202,6 +214,12 @@ for iTest = 1:nTests
   end
   
   % Run test, catch any errors
+  % Test files define a function called test(), which does not agree with
+  % the file name. str2func parses the file and triggers a warning about
+  % this in Octave. Suppress it.
+  if is_octave
+    warnState = warning('off','Octave:function-name-clash');
+  end
   testFcn = str2func(thisTestName);
   nArgsOut = nargout(testFcn);
   nArgsIn = nargin(testFcn);
@@ -236,8 +254,15 @@ for iTest = 1:nTests
     data = [];
     testOutcome = 2; % test crashed
     errorInfo = exception;
-    errorStr = getReport(errorInfo);
+    if is_octave
+      errorStr = exception.message;
+    else
+      errorStr = getReport(errorInfo);
+    end
     errorStr = ['    ' regexprep(errorStr,'\n','\n    ') newline];
+  end
+  if is_octave
+    warning(warnState);
   end
   timeElapsed(iTest) = toc(startTime);
 
@@ -420,4 +445,11 @@ if nargout==1
   out.outcomes = allOutcomes;
 end
 
+end
+
+function s = mergeRelativeTo(s,base,doMerge)
+% Make a path entry absolute by prepending base, if it is relative
+if doMerge && ~isempty(s)
+  s = fullfile(base,s);
+end
 end

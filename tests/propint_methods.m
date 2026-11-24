@@ -17,10 +17,10 @@ Uref = [0.707107 + 0.000442, -0.707106 - 0.000000i
         0.707106 + 0.000000i, 0.707107 - 0.000442i];
 
 % Calculate propagator
-methods = ["simple", "RK4"];
+methods = {'simple','RK4'};
 Opt.n = 800;
 for k = 1:numel(methods)
-  Opt.Method = methods(k);
+  Opt.Method = methods{k};
   U = propint(H0,H1,tp,nu_mw,0,Opt);
   ok(k) = areequal(U,Uref,1e-3,'abs'); 
 end

@@ -22,9 +22,17 @@ for n = 1:numel(Names)
     lastwarn('');
     [Sys,err] = runprivate('validatespinsys',Sys_);
     ok(end+1) = isempty(err) && isequal(Sys.lwAnisoG,Results{k}) && ~isfield(Sys,'HStrain'); %#ok<AGROW>
-    % warning only for the older name
-    [~,warnId] = lastwarn;
-    ok(end+1) = strcmp(warnId,'EasySpin:HStrainRenamed')==strcmp(Names{n},'HStrain'); %#ok<AGROW>
+    % warning only for the older name. Probe by turning the warning into an
+    % error, since lastwarn does not record disabled warnings in Octave.
+    warning('error','EasySpin:HStrainRenamed');
+    try
+      runprivate('validatespinsys',Sys_);
+      warned = false;
+    catch
+      warned = true;
+    end
+    warning('off','EasySpin:HStrainRenamed');
+    ok(end+1) = warned==strcmp(Names{n},'HStrain'); %#ok<AGROW>
   end
 
   % rejected inputs: column vector, too many elements, negative value

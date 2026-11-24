@@ -13,7 +13,7 @@ hFig = figure('Visible','off');
 pZF = [0.2 0.3 0.5];
 Sys.initState = {pZF,'zerofield'};
 levelsplot(Sys,Ori,B,mwFreq);
-data = vertcat(findobj(hFig,'Tag','population').UserData);  % [level B pop]
+data = cellwrap(get(findobj(hFig,'Tag','population'),'UserData'));  % [level B pop]
 
 [V0,E0] = eig(ham(Sys,[0 0 0]),'vector');
 [~,idx] = sort(real(E0));
@@ -37,7 +37,7 @@ ok(2) = isempty(findobj(hFig,'Tag','population'));
 
 % Thermal populations if requested: lower level more populated than upper level
 levelsplot(Sys,Ori,B,Exp,struct('Populations',true));
-data = vertcat(findobj(hFig,'Tag','population').UserData);
+data = cellwrap(get(findobj(hFig,'Tag','population'),'UserData'));
 data = sortrows(data,[2 1]);
 ok(3) = ~isempty(data) && all(data(1:2:end,3)>data(2:2:end,3));
 
@@ -46,3 +46,10 @@ levelsplot(Sys,Ori,B,mwFreq);
 ok(4) = isempty(findobj(hFig,'Tag','population'));
 
 close(hFig);
+
+end
+
+function v = cellwrap(c)
+% get() on a single handle returns the value, on several handles a cell array
+if iscell(c), v = vertcat(c{:}); else, v = c; end
+end

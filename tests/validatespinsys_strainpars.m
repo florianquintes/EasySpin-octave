@@ -15,6 +15,11 @@ forms = {{'g(3)','D(1,2)','A(2,1)','Q(1,2)','gFrame(2)'}, ...
          {"g(3)","D(1,2)","A(2,1)","Q(1,2)","gFrame(2)"}, ...
          {'g(3)',"D(1,2)",'A(2,1)',"Q(1,2)",'gFrame(2)'}, ...
          ["g(3)" "D(1,2)" "A(2,1)" "Q(1,2)" "gFrame(2)"]};
+if exist('OCTAVE_VERSION','builtin')>0
+  % String arrays do not exist in Octave: the fourth form collapses to a
+  % plain character array there.
+  forms(4) = [];
+end
 Sys.StrainFWHM = [0.01 10 1 0.1 0.05];
 for k = 1:numel(forms)
   Sys.StrainPars = forms{k};

@@ -192,13 +192,13 @@ switch PlotStyle
     line(x,y,z,'Color','k');
     line(y,z,x,'Color','k');
     line(z,x,y,'Color','k');
-    text(v+d,0,0,'+x','VerticalAl','middle','Horizon','center');
-    text(v+d,0,0,'+x','VerticalAl','middle','Horizon','center');
-    text(0,v+d,0,'+y','VerticalAl','middle','Horizon','center');
-    text(0,0,v+d,'+z','VerticalAl','middle','Horizon','center');
-    text(-v-d,0,0,'-x','VerticalAl','middle','Horizon','center');
-    text(0,-v-d,0,'-y','VerticalAl','middle','Horizon','center');
-    text(0,0,-v-d,'-z','VerticalAl','middle','Horizon','center');
+    text(v+d,0,0,'+x','VerticalAlignment','middle','HorizontalAlignment','center');
+    text(v+d,0,0,'+x','VerticalAlignment','middle','HorizontalAlignment','center');
+    text(0,v+d,0,'+y','VerticalAlignment','middle','HorizontalAlignment','center');
+    text(0,0,v+d,'+z','VerticalAlignment','middle','HorizontalAlignment','center');
+    text(-v-d,0,0,'-x','VerticalAlignment','middle','HorizontalAlignment','center');
+    text(0,-v-d,0,'-y','VerticalAlignment','middle','HorizontalAlignment','center');
+    text(0,0,-v-d,'-z','VerticalAlignment','middle','HorizontalAlignment','center');
 
     axis equal
     shading interp

@@ -207,6 +207,16 @@ else
           % Get tokens
           tokens = regexp(str,expr,'tokens');
           token = tokens{1};
+          if numel(token)<4
+            % Octave omits empty optional groups from the token list
+            if any(str=='|')
+              token{4} = '';
+            elseif isempty(token{3})
+              token{4} = '';
+            else
+              token = {token{1},token{2},'',token{3}};
+            end
+          end
           
           % Get operator component
           Coords(itoken) = token{1};

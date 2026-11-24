@@ -4,9 +4,11 @@
 %   str = timestamp(fmt)
 %
 %   Returns the current date and time as a string. With a date format
-%   string fmt (e.g. 'dd/MM/yy'), returns the formatted date.
+%   string fmt (e.g. 'dd/MM/yy'), returns the formatted date. The format
+%   string follows the datetime conventions in MATLAB and the datestr
+%   conventions in Octave.
 %
-%   Replaces datetime/timestamp(), which is not available in Octave.
+%   Replaces datetime('now')/char(...), which is not available in Octave.
 
 function str = timestamp(fmt)
 
@@ -18,9 +20,9 @@ if is_octave
   end
 else
   if nargin==0
-    str = timestamp();
+    str = char(datetime('now'));
   else
-    str = char(datetime,fmt);
+    str = char(datetime('now','Format',fmt));
   end
 end
 

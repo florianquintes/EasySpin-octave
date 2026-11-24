@@ -179,9 +179,10 @@ ExpUser = struct;
 if isstruct(mwFreq)
   ExpUser = mwFreq;
   conflictingFields = {'SampleFrame','MolFrame','SampleRotation','CrystalOrientation','Range','CenterSweep','Field'};
-  for f = conflictingFields
-    if isfield(ExpUser,f{1})
-      error('Exp.%s is not supported in levelsplot. Use the second and third input arguments (Ori, B) instead.',f{1});
+  for iF = 1:numel(conflictingFields)
+    f = conflictingFields{iF};
+    if isfield(ExpUser,f)
+      error('Exp.%s is not supported in levelsplot. Use the second and third input arguments (Ori, B) instead.',f);
     end
   end
   if ~isfield(ExpUser,'mwFreq')
@@ -246,7 +247,7 @@ end
 nPrev = numel(findobj(hLevelsAxes,'Tag','oritext'));
 linecolor = [0 0.4470 0.7410];
 if nPrev>0
-  colorOrder = hLevelsAxes.ColorOrder;
+  colorOrder = get(hLevelsAxes,'ColorOrder');
   linecolor = colorOrder(mod(nPrev,size(colorOrder,1))+1,:);
 end
 
@@ -264,13 +265,14 @@ else
   set(hLevels,'Color',linecolor);
 end
 for iLevel = 1:nLevels
-  hLevels(iLevel).Tag = 'level';
-  hLevels(iLevel).UserData = iLevel;
+  set(hLevels(iLevel),'Tag','level','UserData',iLevel);
 end
 
 % Adjust axes interactivity and axes toolbar
-hLevelsAxes.Interactions = [];
-axtoolbar(hLevelsAxes,{'export','pan','zoomin','zoomout','restoreview'});
+if ~is_octave
+  hLevelsAxes.Interactions = [];
+  axtoolbar(hLevelsAxes,{'export','pan','zoomin','zoomout','restoreview'});
+end
 
 box(hLevelsAxes,'on');
 axis(hLevelsAxes,'tight');
@@ -336,11 +338,11 @@ if computeResonances
       E = unit_convert(E_MHz,Opt.Units);
 
       h = line(hLevelsAxes,resonFields(iF)*[1 1]*Bscale,Escale*E(Transitions(iF,:)),'Tag','transition','LineWidth',Opt.TransLineWidth);
-      h.UserData = [Transitions(iF,:) resonFields(iF) absintensity(iF)];
+      set(h,'UserData',[Transitions(iF,:) resonFields(iF) absintensity(iF)]);
       transitionColor = absintensity(iF)*Opt.AllowedColor + (1-absintensity(iF))*Opt.ForbiddenColor;
-      h.Color = transitionColor;
-      h.ButtonDownFcn = @(src,~)fprintf('transition %d-%d:  %g mT, relative intensity = %0.4g\n',...
-        Transitions(iF,1),Transitions(iF,2),resonFields(iF),absintensity(iF));
+      set(h,'Color',transitionColor);
+      set(h,'ButtonDownFcn',@(src,~)fprintf('transition %d-%d:  %g mT, relative intensity = %0.4g\n',...
+        Transitions(iF,1),Transitions(iF,2),resonFields(iF),absintensity(iF)));
 
       if showPopulations
         iLevels = Transitions(iF,:).';
@@ -357,8 +359,8 @@ if computeResonances
         h = line(hLevelsAxes,popData(k,2)*Bscale,popData(k,3),'Tag','population',...
           'LineStyle','none','Marker','o','MarkerSize',markerSize,...
           'MarkerFaceColor',linecolor,'MarkerEdgeColor',linecolor,'LineWidth',0.5);
-        h.UserData = popData(k,[1 2 4]);
-        h.ButtonDownFcn = @(src,~)fprintf('level %d at %g mT:  population = %0.4g\n',src.UserData);
+        set(h,'UserData',popData(k,[1 2 4]));
+        set(h,'ButtonDownFcn',@(src,~)fprintf('level %d at %g mT:  population = %0.4g\n',get(src,'UserData')));
       end
     end
 
@@ -371,7 +373,7 @@ if computeResonances
       yline(0);
       for iF = 1:numel(resonFields)
         hLine = line([1 1]*resonFields(iF)*Bscale,[0 intensity(iF)],'Color',linecolor,'LineWidth',2,'Tag','line');
-        hLine.UserData = [Transitions(iF,:) resonFields(iF) absintensity(iF)];
+        set(hLine,'UserData',[Transitions(iF,:) resonFields(iF) absintensity(iF)]);
       end
       if any(intensity<0)
         ylim([-1 1]*1.1);
@@ -380,9 +382,9 @@ if computeResonances
       end
       xlim(xl);
       box on
-      set(gca,'FontSize',hLevelsAxes.FontSize)
+      set(gca,'FontSize',get(hLevelsAxes,'FontSize'))
       hStickSpectrum = gca;
-      hStickSpectrum.UserData = linkprop([hStickSpectrum hLevelsAxes],'XLim');
+      set(hStickSpectrum,'UserData',linkprop([hStickSpectrum hLevelsAxes],'XLim'));
     end
     
   else
@@ -390,7 +392,7 @@ if computeResonances
     xl = xlim(hLevelsAxes);
     yl = ylim(hLevelsAxes);
     h = text(hLevelsAxes,xl(1),yl(1),' no EPR resonances in field range');
-    set(h,'Color','r','VerticalAl','bottom');
+    set(h,'Color','r','VerticalAlignment','bottom');
   end
 end
 xlabel(sprintf('magnetic field (%s)',fieldUnit));
@@ -446,7 +448,7 @@ if nPrev>0
   yLabel = min(extents(:,2));
 end
 h = text(hLevelsAxes,0,yLabel,oristr,'Units','normalized',...
-  'VerticalAl','top','Tag','oritext');
+  'VerticalAlignment','top','Tag','oritext');
 if nPrev>0
   h.Color = linecolor;
 end
