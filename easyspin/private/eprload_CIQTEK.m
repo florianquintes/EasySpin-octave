@@ -22,7 +22,7 @@ end
 % Extract abscissa and in-phase/quadrature data
 lineDataList = filecontents.dataStore.lineDataList;
 nTraces = numel(lineDataList);
-x(:) = lineDataList(1).ReData(:,1);
+x = lineDataList(1).ReData(:,1);
 for iTrace = nTraces:-1:1
   dataRe(:,iTrace) = lineDataList(iTrace).ReData(:,2);
   dataIm(:,iTrace) = lineDataList(iTrace).ImData(:,2);

@@ -188,7 +188,16 @@ if isUserPotFun
   if ~isequal(PseudoPotFun,cachedPotential)
     [dx,dy,dz] = gradient_euler(PseudoPotFun, alphaGrid, betaGrid, gammaGrid);
     method = 'linear';
-    cachedInterpGrad = griddedInterpolant({alphaGrid, betaGrid, gammaGrid}, cat(4,dx,dy,dz), method);
+    if is_octave
+      % Octave does not have griddedInterpolant; use a fast vectorized
+      % linear interpolant instead (interpn is too slow for repeated
+      % single-point evaluations in the trajectory loop)
+      cachedInterpGrad = @(xq) [runprivate('p_interpn3linear',alphaGrid,betaGrid,gammaGrid,dx,xq(:,1),xq(:,2),xq(:,3)), ...
+        runprivate('p_interpn3linear',alphaGrid,betaGrid,gammaGrid,dy,xq(:,1),xq(:,2),xq(:,3)), ...
+        runprivate('p_interpn3linear',alphaGrid,betaGrid,gammaGrid,dz,xq(:,1),xq(:,2),xq(:,3))];
+    else
+      cachedInterpGrad = griddedInterpolant({alphaGrid, betaGrid, gammaGrid}, cat(4,dx,dy,dz), method);
+    end
     cachedPotential = PseudoPotFun;
   end
   Sim.interpGrad = cachedInterpGrad;

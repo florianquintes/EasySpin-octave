@@ -87,13 +87,21 @@ Aout = polyval(coeff,Ain);
 switch option
   case 'simulate'
     
-    F = griddedInterpolant(Ain,Aout,'spline');
+    if is_octave
+      F = @(xq) interp1(Ain,Aout,xq,'spline');
+    else
+      F = griddedInterpolant(Ain,Aout,'spline');
+    end
     
   case 'compensate'
     
     [OutputAmplitude,uniqueind] = unique(Aout);
     InputAmplitude = Ain(uniqueind);
-    F = griddedInterpolant(OutputAmplitude,InputAmplitude,'spline');
+    if is_octave
+      F = @(xq) interp1(OutputAmplitude,InputAmplitude,xq,'spline');
+    else
+      F = griddedInterpolant(OutputAmplitude,InputAmplitude,'spline');
+    end
     
   otherwise
     

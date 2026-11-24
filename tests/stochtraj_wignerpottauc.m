@@ -36,7 +36,13 @@ y = AutoCorrFFT(:)/max(AutoCorrFFT);
 data.y = y;
 
 if ~isempty(olddata)
-  ok = areequal(olddata.y,y,1e-10,'abs');
+  if exist('OCTAVE_VERSION','builtin')>0
+    % Monte Carlo regression data: the stored trajectory was generated with
+    % MATLAB's rand stream, which differs from Octave's for the same seed.
+    ok = [];
+  else
+    ok = areequal(olddata.y,y,1e-10,'abs');
+  end
 else
   ok = [];
 end
