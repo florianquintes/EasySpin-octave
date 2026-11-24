@@ -27,4 +27,6 @@ FitOpt.Method = [fitAlg ' ' dataMethod];
 result = esfit(spc,@pepper,{Sys,Exp,Opt},{Vary},FitOpt);
 rmsd = result.rmsd/max(result.fit);
 
-ok = rmsd<0.005;
+% Threshold must be robust against different random number streams
+% (MATLAB and Octave draw different trials from the same seed).
+ok = rmsd<0.01;

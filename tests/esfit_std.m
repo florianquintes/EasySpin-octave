@@ -4,7 +4,7 @@ function ok = test()
 % This test compares esfit()'s CI values to CI values obtained from
 % MATLAB's cftool and DeerLab's fitparamodel (which are consistent).
 
-data = textread('esfit_std_data.txt'); %#ok<DTXTRD>
+data = load('esfit_std_data.txt');
 t = data(:,1);
 y = data(:,2);
 
