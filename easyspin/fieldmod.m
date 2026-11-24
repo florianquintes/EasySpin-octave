@@ -63,7 +63,7 @@ if ppModAmp<=0
 end
 
 % Check Method
-if Method~="fft" && Method~="conv"
+if ~strcmp(Method,'fft') && ~strcmp(Method,'conv')
   error(' Method (5th input) must be either ''fft'' or ''conv''.');
 end
 

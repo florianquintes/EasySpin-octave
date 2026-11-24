@@ -46,11 +46,23 @@ SysIn = Sys;
 persistent mexFilesPresent
 if isempty(mexFilesPresent)
   fileName = 'cubicsolve';
-  if exist(fileName,'file')~=3
+  if is_octave
+    % Octave's exist does not search private folders relative to the caller
+    mexFile = fullfile(fileparts(mfilename('fullpath')),[fileName '.' mexext()]);
+    mexPresent = isfile(mexFile);
+  else
+    mexPresent = exist(fileName,'file')==3;
+  end
+  if ~mexPresent
     easyspin_compile;
-    if exist(fileName,'file')~=3
-      error('EasySpin: Generation of mex files failed.');
+    if is_octave
+      mexPresent = isfile(mexFile);
+    else
+      mexPresent = exist(fileName,'file')==3;
     end
+  end
+  if ~mexPresent
+    error('EasySpin: Generation of mex files failed.');
   end
   mexFilesPresent = true;
 end

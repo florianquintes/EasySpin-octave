@@ -57,7 +57,7 @@ end
 if ~isfield(Opt,'Verbosity'), Opt.Verbosity = 0; end
 logmsg(Opt.Verbosity);
 
-if logmsg>=1, logmsg(1,'=begin=spidyan====%s=================',char(datetime)); end
+if logmsg>=1, logmsg(1,'=begin=spidyan====%s=================',timestamp()); end
 logmsg(2,'  log level %d',logmsg);
 
 % Preprocess Input
@@ -356,7 +356,7 @@ end
 hmsString = elapsedtime(StartTime,clock);
 logmsg(1,'spidyan took %s',hmsString);
 
-if logmsg>=1, logmsg(1,'=end=spidyan======%s=================\n',char(datetime)); end
+if logmsg>=1, logmsg(1,'=end=spidyan======%s=================\n',timestamp()); end
 
 end
 

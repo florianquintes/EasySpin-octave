@@ -27,7 +27,11 @@ if ismatrix(mat)
   diff = abs(eye(3)-mat*mat');
 else
   matInv = permute(mat,[2,1,3,4]);
-  diff = abs(eye(3) - pagemtimes(mat,matInv));
+  if is_octave
+    diff = abs(eye(3) - pagemtimes_(mat,matInv));
+  else
+    diff = abs(eye(3) - pagemtimes(mat,matInv));
+  end
 end
 
 if any(diff(:) > 1e-10)

@@ -45,12 +45,13 @@ else
   end
 end
 
-if ~contains(units,'->')
+arrowPos = strfind(units,'->');
+if isempty(arrowPos)
    error('Unit conversion string must be of the form "unit1->units". "->" is missing.');
 end
 
-sourceUnit = extractBefore(units,'->');
-targetUnit = extractAfter(units,'->');
+sourceUnit = units(1:arrowPos(1)-1);
+targetUnit = units(arrowPos(1)+2:end);
 
 supportedUnits = {'cm^-1', 'eV', 'K', 'MHz', 'GHz', 'THz', 'G', 'mT', 'T'};
 

@@ -9,6 +9,12 @@
 
 function msg = chkmlver
 
+% No version check in Octave
+if is_octave
+  msg = '';
+  return
+end
+
 minimalMATLABVersion = '9.11';  % 9.11 = R2021b
 minimalMATLABVersionString = 'R2021b';
 

@@ -33,7 +33,7 @@ end
 %--------------------------------------------------------------------------
 persistent SpaceGroups
 if isempty(SpaceGroups)
-  EasySpinPath = fileparts(which(mfilename));
+  EasySpinPath = fileparts(mfilename('fullpath'));
   SpaceGroupDataFile = [EasySpinPath filesep 'spacegroups.txt'];
   
   % Read in file with space group numbers, symbols and notes.

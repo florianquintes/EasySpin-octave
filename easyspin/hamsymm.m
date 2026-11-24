@@ -100,7 +100,7 @@ function [Group,RMatrix] = hamsymm_eigs(Sys,higherZeemanPresent)
 
 % Add frames from g, ee, D, A, Q, nn and sigma (which all have 3 columns)
 frameAngles = [0 0 0];  % the molecular frame
-fnames = ["gFrame","eeFrame","DFrame","QFrame","nnFrame","sigmaFrame"];
+fnames = {'gFrame','eeFrame','DFrame','QFrame','nnFrame','sigmaFrame'};
 for fn = fnames
   if isfield(Sys,fn)
     frameAngles = [frameAngles; Sys.(fn)];

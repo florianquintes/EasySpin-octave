@@ -46,7 +46,7 @@ if RowVector
   y = y.';
 end
 
-Invert = UpDown=="dn" || UpDown=="down";
+Invert = strcmp(UpDown,'dn') || strcmp(UpDown,'down');
 if Invert
   y = y(end:-1:1,:);
 end

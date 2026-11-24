@@ -24,7 +24,13 @@ function refs = strains_parse(StrainPars,Sys,nElectrons,nNuclei)
 if isstring(StrainPars) || ischar(StrainPars)
   StrainPars = cellstr(StrainPars);
 elseif iscell(StrainPars)
-  StrainPars = cellfun(@convertStringsToChars,StrainPars,'UniformOutput',false);
+  if is_octave  % convertStringsToChars not available in Octave
+    for k = 1:numel(StrainPars)
+      if isstring(StrainPars{k}), StrainPars{k} = char(StrainPars{k}); end
+    end
+  else
+    StrainPars = cellfun(@convertStringsToChars,StrainPars,'UniformOutput',false);
+  end
 end
 if ~iscell(StrainPars) || ~all(cellfun(@(x)ischar(x)&&isrow(x),StrainPars))
   error('Sys.StrainPars must be a cell array of strings, e.g. {''g(1)'',''g(3)''}.');

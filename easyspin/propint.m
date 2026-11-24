@@ -111,7 +111,7 @@ end
 nIntervals = Opt.n;
 
 if ~isfield(Opt,'Method')
-  Opt.Method = "simple";
+  Opt.Method = 'simple';
 end
 
 % Short-cut if no time dependence
@@ -172,9 +172,9 @@ if ~useUstore
   cH0 = -2i*pi*dt*H0;
   cH1 = -2i*pi*dt*H1;
   switch Opt.Method
-    case "simple"
+    case 'simple'
       ct = cos(2*pi*frequency*t+phase);
-    case "RK4"
+    case 'RK4'
       ct_1 = cos(2*pi*frequency*(t-dt/2)+phase); % k1
       ct  =  cos(2*pi*frequency*t+phase);        % k2==k3
       ct_2 = cos(2*pi*frequency*(t+dt/2)+phase); % k4
@@ -196,9 +196,9 @@ if ~useUstore
 
     % Integrate over next interval
     switch Opt.Method
-      case "simple"
+      case 'simple'
         Uperiod = expm(cH0 + cH1*ct(k)) * Uperiod;
-      case "RK4"
+      case 'RK4'
         k1 = (cH0 + cH1*ct_1(k))*Uperiod;
         k2 = (cH0 + cH1*ct(k)  )*(Uperiod+k1/2);
         k3 = (cH0 + cH1*ct(k)  )*(Uperiod+k1/2);

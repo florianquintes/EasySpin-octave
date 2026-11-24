@@ -122,8 +122,8 @@ listMissedLines = any(flags=='l');
 % name that match any of the patterns (exact match unless * is used)
 fileList = dir('*.m');
 allTestNames = {fileList.name};
-allTestNames = allTestNames(contains(allTestNames,'_'));
-allTestNames = erase(allTestNames,regexpPattern('\.m$'));
+allTestNames = allTestNames(cellfun(@(s)~isempty(strfind(s,'_')),allTestNames));
+allTestNames = regexprep(allTestNames,'\.m$','');
 selectedTests = {};
 for p = 1:numel(patterns)
   pattern = regexprep(patterns{p},'\.m$','');
@@ -144,7 +144,7 @@ end
 testFileNames = strcat(unique(selectedTests).','.m');
 
 fprintf(fid,'=======================================================================\n');
-fprintf(fid,'EasySpin test set                      %s\n(MATLAB %s)\n',char(datetime),version);
+fprintf(fid,'EasySpin test set                      %s\n(MATLAB %s)\n',timestamp(),version);
 fprintf(fid,'EasySpin folder: %s\n',EasySpinPath);
 fprintf(fid,'=======================================================================\n');
 fprintf(fid,'Display: %d, Regenerate: %d, Verbosity: %d\n',...

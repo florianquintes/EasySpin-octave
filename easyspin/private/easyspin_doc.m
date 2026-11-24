@@ -3,8 +3,8 @@
 function varargout = easyspin_doc()
 
 % Determine entry point for documentation
-esPath = fileparts(which(mfilename));
-esRoot = esPath(1:end-length('\easyspin\private'));
+esPath = fileparts(mfilename('fullpath'));
+esRoot = fileparts(fileparts(esPath));  % strip private, then easyspin
 docEntry = [esRoot filesep 'documentation' filesep 'index.html'];
 if ~exist(docEntry,'file')
   docEntry = [esRoot filesep 'docsrc' filesep 'index.html'];

@@ -63,7 +63,16 @@ end
 function Tensors = modetensors(Q,Deriv)
 
 keys = arrayfun(@(d)sprintf('%s%s',d.type,sprintf('_%d',d.idx)),Deriv,'UniformOutput',false);
-[~,first,group] = unique(keys,'stable');
+[~,first] = unique(keys,'stable');
+if is_octave
+  % Octave's unique does not implement the third output
+  group = zeros(1,numel(keys));
+  for iGroup = 1:numel(first)
+    group(strcmp(keys,keys{first(iGroup)})) = iGroup;
+  end
+else
+  [~,~,group] = unique(keys,'stable');
+end
 nModes = size(Q,2);
 
 Tensors = struct('type',{},'idx',{},'M',{});

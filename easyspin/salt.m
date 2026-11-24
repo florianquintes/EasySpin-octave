@@ -73,7 +73,7 @@ end
 if ~isfield(Opt,'Verbosity'), Opt.Verbosity = 0; end
 logmsg(Opt.Verbosity);
 
-if logmsg>=1, logmsg(1,'=begin=salt=======%s=================',char(datetime)); end
+if logmsg>=1, logmsg(1,'=begin=salt=======%s=================',timestamp()); end
 logmsg(2,'  log level %d',logmsg);
 logmsg(1,'-general-----------------------------------------------');
 
@@ -304,7 +304,7 @@ end
 hmsString = elapsedtime(StartTime,clock);
 logmsg(1,'salt took %s',hmsString);
 
-if logmsg>=1, logmsg(1,'=end=salt=========%s=================\n',char(datetime)); end
+if logmsg>=1, logmsg(1,'=end=salt=========%s=================\n',timestamp()); end
 
 end
 

@@ -83,7 +83,7 @@ if fDSC<1, error('Unable to open description file %s',DSCfilename); end
 writedsckeyval = @(key,val)fprintf(fDSC,[key '\t' val '\n']);
 writedsc = @(val)fprintf(fDSC,[val '\n']);
 
-fprintf(fDSC,'* Exported from Matlab using EasySpin, %s\n',char(datetime));
+fprintf(fDSC,'* Exported from Matlab using EasySpin, %s\n',timestamp());
 if BES3TVersion==1.2
   VersionString = '1.2';
 elseif BES3TVersion==1.3
@@ -212,8 +212,8 @@ writedsc('************************************************************');
 writedsc('*');
 writedsckeyval('#SPL',[VersionString ' * STANDARD PARAMETER LAYER']);
 writedsckeyval('OPER','');
-writedsckeyval('DATE',char(datetime,'dd/MM/yy'));
-writedsckeyval('TIME',char(datetime,'HH:mm:ss'));
+writedsckeyval('DATE',timestamp('dd/MM/yy'));
+writedsckeyval('TIME',timestamp('HH:mm:ss'));
 writedsckeyval('CMNT','');
 writedsckeyval('SAMP','');
 writedsckeyval('SFOR','');

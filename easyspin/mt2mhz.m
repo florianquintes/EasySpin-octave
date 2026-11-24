@@ -20,6 +20,6 @@ if nargin==0, help(mfilename); return; end
 
 if nargin<2, g = gfree; end
 
-value_MHz = unitconvert(value_mT,"mT->MHz",g);
+value_MHz = unitconvert(value_mT,'mT->MHz',g);
 
 end

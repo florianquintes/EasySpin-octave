@@ -9,7 +9,7 @@ fid = fopen(fileName);
 if fid<0
   error('Could not open CIQTEK file %s.',fileName);
 end
-jsonstring = fread(fid, "*char").';
+jsonstring = fread(fid, '*char').';
 fclose(fid);
 
 % Parse JSON string into MATLAB structure

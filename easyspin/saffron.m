@@ -27,7 +27,7 @@ error(eschecker('internal'));
 warning(chkmlver);
 
 % Get time for performance report at the end
-startTime = datetime;
+startTime = clock;
 
 % Input argument scanning, get display level and prompt
 %===============================================================================
@@ -57,7 +57,7 @@ end
 if ~isfield(Opt,'Verbosity'), Opt.Verbosity = 0; end
 logmsg(Opt.Verbosity);
 
-if logmsg>=1, logmsg(1,'=begin=saffron====%s=================',char(datetime)); end
+if logmsg>=1, logmsg(1,'=begin=saffron====%s=================',timestamp()); end
 logmsg(2,'  log level %d',logmsg);
 logmsg(1,'-general-----------------------------------------------');
 
@@ -133,7 +133,7 @@ end
 if any(isfield(Exp,{'DetSequence','DetOperator'}))
   error('Exp.DetSequence and Exp.DetOperator are specific to spidyan and can not be used with saffron. Please remove them.');
 end
-isENDOR = ischar(Exp.Sequence) && Exp.Sequence=="MimsENDOR";
+isENDOR = ischar(Exp.Sequence) && strcmp(Exp.Sequence,'MimsENDOR');
 
 % Detection phase (both simulation modes): phase of the detection reference,
 % fixed for predefined experiments
@@ -244,7 +244,7 @@ if ~isempty(oldSeq)
   Exp.dt = oldSeq.dt;
 end
 
-fastSimulationMode = Opt.SimulationMode=="fast";
+fastSimulationMode = strcmp(Opt.SimulationMode,'fast');
 
 % In thyme mode, user-defined sequences are detected only in Exp.DetWindow
 if ~fastSimulationMode && iscell(Exp.Sequence) && ~isfield(Exp,'DetWindow')
@@ -693,12 +693,11 @@ end
 %===============================================================
 % Report performance
 %===============================================================
-endTime = datetime;
-elapsedtime = endTime-startTime;
-elapsedtime.Format = 'hh:mm:ss.SSS';
-logmsg(1,'saffron took %s',elapsedtime);
+endTime = clock;
+hmsString = elapsedtime(startTime,endTime);
+logmsg(1,'saffron took %s',hmsString);
 
-if logmsg>=1, logmsg(1,'=end=saffron======%s=================\n',datetime); end
+if logmsg>=1, logmsg(1,'=end=saffron======%s=================\n',timestamp); end
 
 end
 
@@ -711,7 +710,7 @@ end
 % mode).
 function [x_out,y_out,info] = saffron_single(Sys,Exp,Opt)
 
-fastSimulationMode = Opt.SimulationMode=="fast";
+fastSimulationMode = strcmp(Opt.SimulationMode,'fast');
 
 if isfield(Exp,'nPoints')
   nDataPoints = prod(Exp.nPoints);
@@ -1195,18 +1194,18 @@ if fastSimulationMode
   % partners are added after the orientation loop (for Mims ENDOR,
   % by taking the real part of the spectrum). Otherwise, each orientation
   % is computed a second time with the field reversed.
-  reversedField = "none";
+  reversedField = 'none';
   partialSphereGrid = ~Opt.crystalSample && isfield(Opt,'nOctants') && Opt.nOctants~=8;
   if partialSphereGrid && nSubSpaces>0 && any(arrayfun(@(N)any(N.Hnq(:)~=0),NucHams))
     idealPredefined = predefinedExperiment && all(idealPulse);
     squareHYSCORE = Exp.ExperimentID==4 && Exp.t1==Exp.t2 && ...
       Exp.dt(1)==Exp.dt(2) && Exp.nPoints(1)==Exp.nPoints(2);
     if idealPredefined && any(Exp.ExperimentID==[1 2 3 5])
-      reversedField = "conj";
+      reversedField = 'conj';
     elseif idealPredefined && squareHYSCORE
-      reversedField = "conjtranspose";
+      reversedField = 'conjtranspose';
     else
-      reversedField = "compute";
+      reversedField = 'compute';
       Exp.OriWeights = Exp.OriWeights/2;
     end
   end
@@ -1306,7 +1305,7 @@ if fastSimulationMode
 
     % Compute each transition a second time for the reversed field
     fieldReversed = false(nTransitions,1);
-    if reversedField=="compute"
+    if strcmp(reversedField,'compute')
       Transitions = [Transitions; Transitions];
       OriSelWeight = [OriSelWeight(:); OriSelWeight(:)];
       fieldReversed = [fieldReversed; true(nTransitions,1)];
@@ -1869,9 +1868,9 @@ if fastSimulationMode
 
     % Add the signals of the field-reversed orientations (see above)
     switch reversedField
-      case "conj"
+      case 'conj'
         td = real(td);
-      case "conjtranspose"
+      case 'conjtranspose'
         td = (td + td')/2;
     end
 

@@ -107,7 +107,11 @@ if refNeeded(ModeID)
   if equalLengthNeeded(ModeID)
     equalLength = numel(y)==numel(yref);
     if equalLengthNeeded(ModeID) && ~equalLength
-      yref = interp1(linspace(0,1,numel(yref)),yref,linspace(0,1,numel(y)),"makima");
+      if is_octave
+        yref = interp1(linspace(0,1,numel(yref)),yref,linspace(0,1,numel(y)),'pchip');
+      else
+        yref = interp1(linspace(0,1,numel(yref)),yref,linspace(0,1,numel(y)),'makima');
+      end
     end
   end
 end

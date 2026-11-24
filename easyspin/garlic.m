@@ -89,7 +89,7 @@ end
 
 logmsg(Opt.Verbosity);
 
-if logmsg>=1, logmsg(1,'=begin=garlic=====%s=================',char(datetime)); end
+if logmsg>=1, logmsg(1,'=begin=garlic=====%s=================',timestamp()); end
 
 
 %-------------------------------------------------------------------------
@@ -262,7 +262,7 @@ switch nargout
     varargout = {xAxis,spec,info};
 end
 
-if logmsg>=1, logmsg(1,'=end=garlic=======%s=================\n',char(datetime)); end
+if logmsg>=1, logmsg(1,'=end=garlic=======%s=================\n',timestamp()); end
 
 end
 

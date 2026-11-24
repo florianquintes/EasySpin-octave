@@ -175,7 +175,8 @@ for iPoints = 1 : nPoints
     if size(IQ,2)<2
       error('Pulse %d is shorter than the integration time step (Opt.IntTimeStep).',find(PulsePositions==iEvent));
     end
-    halfStepPhaseRot = exp(1i*angle(sum(conj(IQ(:,1:end-1)).*IQ(:,2:end),'all'))/2);
+    prodTerms = conj(IQ(:,1:end-1)).*IQ(:,2:end);
+    halfStepPhaseRot = exp(1i*angle(sum(prodTerms(:)))/2);
     IQ = (IQ(:,1:end-1)*halfStepPhaseRot + IQ(:,2:end)*conj(halfStepPhaseRot))/2;
     Events{iEvent}.Propagation = pulsePropagators(Events{iEvent},IQ,Ham0,Relaxation);
   end
@@ -939,7 +940,11 @@ function P = productOfPropagators(U)
 % repeatedly multiplying neighboring pairs
 while size(U,3) > 1
   m = size(U,3);
-  P = pagemtimes(U(:,:,2:2:m),U(:,:,1:2:m-1));
+  if is_octave
+    P = pagemtimes_(U(:,:,2:2:m),U(:,:,1:2:m-1));
+  else
+    P = pagemtimes(U(:,:,2:2:m),U(:,:,1:2:m-1));
+  end
   if mod(m,2)
     P = cat(3,P,U(:,:,m));
   end

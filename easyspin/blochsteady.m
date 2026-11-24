@@ -60,7 +60,7 @@ end
 if ~isfield(Opt,'Verbosity'), Opt.Verbosity = 0; end
 logmsg(Opt.Verbosity);
 
-if logmsg>=1, logmsg(1,'=begin=blochsteady======%s=================',char(datetime)); end
+if logmsg>=1, logmsg(1,'=begin=blochsteady======%s=================',timestamp()); end
 
 if ~isfield(Opt,'nPoints')
   Opt.nPoints = [];
@@ -238,10 +238,10 @@ switch Opt.Method
     n = numel(Yk);
     if nPoints<=n
       % Fourier transform
-      My = n*real(ifft(ifftshift(Yk),'symmetric'));
+      My = n*real(ifft(ifftshift(Yk)));
       if ~onlyAbsorption
-        Mx = n*real(ifft(ifftshift(Xk),'symmetric'));
-        Mz = n*real(ifft(ifftshift(Zk),'symmetric'));
+        Mx = n*real(ifft(ifftshift(Xk)));
+        Mz = n*real(ifft(ifftshift(Zk)));
       end
       if nPoints<n
         tt = linspace(0,tPeriod,n+1);
@@ -254,7 +254,7 @@ switch Opt.Method
       end
     else
       fill = @(m) [m(1:kmax); zeros(nPoints-2*kmax+1,1); m(kmax+1:end)];
-      FT = @(m)nPoints*real(ifft(fill(ifftshift(m)),'symmetric'));
+      FT = @(m)nPoints*real(ifft(fill(ifftshift(m))));
       My = FT(Yk);
       if ~onlyAbsorption
         Mx = FT(Xk);
@@ -293,7 +293,7 @@ switch nargout
     plotresults;
 end
 
-if logmsg>=1, logmsg(1,'=end=blochsteady========%s=================\n',char(datetime)); end
+if logmsg>=1, logmsg(1,'=end=blochsteady========%s=================\n',timestamp()); end
 
   function plotresults()
 

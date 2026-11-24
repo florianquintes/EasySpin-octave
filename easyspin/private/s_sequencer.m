@@ -98,7 +98,7 @@ if isfield(Exp,'DetFreq') && ~(isfield(Exp,'mwFreq') && isequal(Exp.DetFreq,Exp.
 end
 
 % Creates the Exp structure in the old saffron syntax
-if Opt.SimulationMode=="fast"
+if strcmp(Opt.SimulationMode,'fast')
   
   if predefinedExperiment
     Exp_oldSyntax = [];
@@ -130,7 +130,7 @@ if Opt.SimulationMode=="fast"
       pulse_ = Sequence{pulsePositions(iPulse)};
       
       % Make sure it's a rectangular pulse
-      if isfield(pulse_,'Type') && pulse_.Type~="rectangular" && pulse_.Type~="rectangular/none"
+      if isfield(pulse_,'Type') && ~strcmp(pulse_.Type,'rectangular') && ~strcmp(pulse_.Type,'rectangular/none')
         message = addtomessage(message,'The fast algorithm only supports monochromatic rectangular pulses');
         Opt.SimulationMode = 'thyme';
       end
@@ -263,7 +263,7 @@ end
 
 fastReason = message;
 
-if Opt.SimulationMode=="fast"
+if strcmp(Opt.SimulationMode,'fast')
   varargout = {[],[],Opt,Exp_oldSyntax,fastReason};
   return
 end
@@ -404,11 +404,11 @@ elseif isfield(Exp,'DetSequence')
   logmsg(1,'  setting up detection:');
   if ischar(Exp.DetSequence) || isstring(Exp.DetSequence)
     % parsing strings
-    if Exp.DetSequence=="last"
+    if strcmp(Exp.DetSequence,'last')
       Exp.DetSequence = zeros(1,length(Exp.Sequence));
       Exp.DetSequence(end) = true;
       logmsg(1,'  detection is active during the last element in Exp.Sequence');
-    elseif Exp.DetSequence=="all"
+    elseif strcmp(Exp.DetSequence,'all')
       Exp.DetSequence = ones(1,length(Exp.Sequence));
       logmsg(1,'  all elements in Exp.Sequence are detected');
     else
@@ -546,7 +546,14 @@ NyquistTime = 1/NyquistFreq/1000; % Time Step is in microseconds and Frequencies
 
 IntStepFactor = 50; % control the size of the integration time step - 1/x of Nyquist
 DetStepFactor = IntStepFactor/2; % gets the scaling factor for the detection time step (approx. 1/2 the size of the Nyquist step), in terms of multiples of integration time step
-RefIntTimeStep = round(NyquistTime/IntStepFactor,2,'significant'); % The default integration time step
+% round to 2 significant digits (Octave has no round(x,n,'significant'))
+x_ = NyquistTime/IntStepFactor;
+if x_==0
+  RefIntTimeStep = 0;
+else
+  e_ = floor(log10(abs(x_)));
+  RefIntTimeStep = round(x_/10^(e_-1))*10^(e_-1);
+end
 RefDetTimeStep = DetStepFactor*RefIntTimeStep; % The default dection time step
 
 % Validate time step

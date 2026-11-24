@@ -64,10 +64,18 @@ if isUnpackaged
   daysToExpiry = Inf;
   versionOK = true;
 else
-  nowDate = datetime('today');
-  expiryDate = datetime(expiryDate);
-  daysToExpiry = days(expiryDate-nowDate);
-  versionOK = daysToExpiry>0;
+  % datetime/days/duration not available in Octave; use datenum there
+  if is_octave
+    nowDateNum = datenum(date);
+    expiryDateNum = datenum(expiryDate);
+    daysToExpiry = expiryDateNum - nowDateNum;
+    versionOK = daysToExpiry>0;
+  else
+    nowDate = datetime('today');
+    expiryDate = datetime(expiryDate);
+    daysToExpiry = days(expiryDate-nowDate);
+    versionOK = daysToExpiry>0;
+  end
 end
 
 

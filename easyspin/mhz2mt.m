@@ -24,6 +24,6 @@ if ~isnumeric(g)
   error('Second input (g) must be numeric.');
 end
 
-value_mT = unitconvert(value_MHz,"MHz->mT",g);
+value_mT = unitconvert(value_MHz,'MHz->mT',g);
 
 end

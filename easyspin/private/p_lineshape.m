@@ -119,7 +119,7 @@ if mwPhaseLeft~=0
   oddk = mod(k,2)~=0;
   kernel(oddk) = 2./(pi*k(oddk));
   nFFT = 3*nPoints-2;
-  specDisp = ifft(fft(spec,nFFT,2).*fft(kernel,nFFT),[],2,'symmetric');
+  specDisp = real(ifft(fft(spec,nFFT,2).*fft(kernel,nFFT),[],2));
   specDisp = specDisp(:,nPoints:2*nPoints-1);
   spec = cos(mwPhaseLeft)*spec + sin(mwPhaseLeft)*specDisp;
 end

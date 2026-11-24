@@ -12,9 +12,9 @@ MATLABversion = builtin('version');
 
 % Determine EasySpin paths
 %-------------------------------------------------------------------------------
-esPath = fileparts(which(mfilename));
-esRoot = esPath(1:end-length('\easyspin\private'));
-esFunctionsFolder = [esRoot filesep 'easyspin'];
+esPath = fileparts(mfilename('fullpath'));
+esRoot = fileparts(fileparts(esPath));  % strip private, then easyspin
+esFunctionsFolder = fullfile(esRoot,'easyspin');
 allFiles = what(esFunctionsFolder);
 
 
@@ -61,8 +61,13 @@ for k = 1:nSrcFiles
 end
 
 % Check whether mex files are present
+mexFileCheck = @(k) exist(mexFiles{k})==3;
+if is_octave
+  % Octave's exist does not search private folders relative to the caller
+  mexFileCheck = @(k) isfile(fullfile(esFunctionsFolder,'private',[mexFiles{k} '.' mexext]));
+end
 for k = 1:nSrcFiles
-  mexed(k) = exist(mexFiles{k})==3;
+  mexed(k) = mexFileCheck(k);
 end
 
 % If not, try to compile and check again
@@ -70,7 +75,7 @@ if ~all(mexed)
   fprintf('\nEasySpin not yet compiled for this platform (%d/%d files). Attempting to compile.\n\n',sum(mexed),numel(mexed));
   easyspin_compile;
   for k = 1:nSrcFiles
-    mexed(k) = exist(mexFiles{k})==3;
+    mexed(k) = mexFileCheck(k);
   end
   if all(mexed)
     fprintf('\nEasySpin is now compiled for this platform.\n\n');
@@ -111,7 +116,11 @@ if Display
   fprintf('------------------------------------------------------------------\n');
   fprintf('  MATLAB version:   %s\n',VersionInfo.MATLABversion);
   fprintf('  Platform:         %s\n',platform);
-  fprintf('  System date:      %s\n',char(datetime));
+  if is_octave
+    fprintf('  System date:      %s\n',datestr(now));
+  else
+    fprintf('  System date:      %s\n',timestamp());
+  end
   fprintf('  Temp dir:         %s\n',tempdir);
   fprintf('------------------------------------------------------------------\n');
 
@@ -125,20 +134,22 @@ if Display
   
   % Check online for update
   %-----------------------------------------------------------------------------
-  UpdateOpt.Silent = true;
-  [UpdateAvailable, NewerVersion] = easyspinversioncheck(VersionInfo,UpdateOpt);
-  if UpdateAvailable
-    msg = [newline '   A new EasySpin version (' NewerVersion ') is available online.' newline];
-    msg = [msg 'Type and run "easyspinupdate" to update.'];
-    disp(msg)
+  if ~is_octave  % easyspinupdate uses weboptions, not available in Octave
+    UpdateOpt.Silent = true;
+    [UpdateAvailable, NewerVersion] = easyspinversioncheck(VersionInfo,UpdateOpt);
+    if UpdateAvailable
+      msg = [newline '   A new EasySpin version (' NewerVersion ') is available online.' newline];
+      msg = [msg 'Type and run "easyspinupdate" to update.'];
+      disp(msg)
+    end
   end
-  
+
 end
 
 
 % Determine whether EasySpin's directory is on the search path
 %-------------------------------------------------------------------------------
-onSearchPath = contains(upper([path pathsep]),upper([esFunctionsFolder pathsep]));
+onSearchPath = ~isempty(strfind(upper([path pathsep]),upper([esFunctionsFolder pathsep])));
 if ~onSearchPath
   if Display
     fprintf('\n  The EasySpin folder %s is not in MATLAB''s search path. Please add it.\n',esFunctionsFolder);
@@ -163,8 +174,8 @@ for iFunction = 1:length(allFiles.m)
   classMethodID = [filesep '@'];
   privateFunctionID = [filesep 'private' filesep];
   for k = numel(Instances):-1:1
-    isClassMethod = contains(Instances{k},classMethodID);
-    isPrivateFunction = contains(Instances{k},privateFunctionID);
+    isClassMethod = ~isempty(strfind(Instances{k},classMethodID));
+    isPrivateFunction = ~isempty(strfind(Instances{k},privateFunctionID));
     if isClassMethod || isPrivateFunction
       Instances(k) = [];
     end

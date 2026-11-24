@@ -58,12 +58,12 @@ end
 Vr = real(V);
 Vi = imag(V);
 if ignoreOffset
-  Vr = Vr - mean(Vr,'all');
-  Vi = Vi - mean(Vi,'all');
+  Vr = Vr - mean(Vr(:));
+  Vi = Vi - mean(Vi(:));
 end
-a = sum(Vr.^2,'all')/2;
-b = sum(Vi.^2,'all')/2;
-c = sum(Vr.*Vi,'all');
+a = sum(Vr(:).^2)/2;
+b = sum(Vi(:).^2)/2;
+c = sum(Vr(:).*Vi(:));
 phi0 = atan2(c,b-a);
 phimin = phi0/2 + pi/2;
 
@@ -95,7 +95,7 @@ function plotphasecorr(V,V_phased,phimin)
 
 n = numel(V);
 
-tiledlayout(2,3,Padding="compact");
+tiledlayout(2,3,'Padding','compact');
 nexttile(1,[1,2])
 plot(1:n,real(V),1:n,imag(V));
 title('original data V')

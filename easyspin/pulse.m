@@ -293,7 +293,9 @@ else
       AmplitudeModulation = lower(shape);
       FrequencyModulation = 'none';
     case 2
-      AmplitudeModulation = lower(regexp(shape{1},'*','split'));
+      % MATLAB's regexp with pattern '*' never matches, so this never
+      % splits; Octave would error on the invalid pattern.
+      AmplitudeModulation = lower({shape{1}});
       if ~isempty(shape{2})
         FrequencyModulation = lower(shape{2});
       else

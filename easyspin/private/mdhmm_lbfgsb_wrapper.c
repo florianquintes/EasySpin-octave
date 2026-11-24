@@ -75,6 +75,7 @@
 #include <string.h>
 #include <limits.h> /* for CHAR_BIT */
 #include <assert.h>
+#include <stdbool.h>
 
 
 /* These are the fortran arguments in order */
