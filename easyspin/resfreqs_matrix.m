@@ -723,7 +723,7 @@ end
 % Detect and label out-of-range resonances
 %----------------------------------------------
 if ~isempty(Exp.Range)
-  Pdat(Pdat<Exp.Range(1) | Pdat>Exp.Range(2)) = NaN;
+  Pdat(real(Pdat)<Exp.Range(1) | real(Pdat)>Exp.Range(2)) = NaN;
 end
 
 idxOutOfRangeResonances = find(all(isnan(Pdat),2));

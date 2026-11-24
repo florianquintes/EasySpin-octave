@@ -211,7 +211,7 @@ for iOri = 1:nOrientations
     % field range (negative eigenfields are resonances at negative fields)
     idx = (abs(imag(Fields))<Opt.RejectionRatio*abs(real(Fields))) & ...
       isfinite(Fields) & ...
-      (Fields>Exp.Range(1)) & (Fields<Exp.Range(2));
+      (real(Fields)>Exp.Range(1)) & (real(Fields)<Exp.Range(2));
     if ~any(idx)
       EigenFields{iOri} = [];
       Intensities{iOri} = [];
@@ -299,7 +299,7 @@ for iOri = 1:nOrientations
 
     inRange = (abs(imag(Fields))<Opt.RejectionRatio*abs(real(Fields))) & ...
       isfinite(Fields) & ...
-      (Fields>Exp.Range(1)) & (Fields<Exp.Range(2));
+      (real(Fields)>Exp.Range(1)) & (real(Fields)<Exp.Range(2));
     EigenFields{iOri} = real(Fields(inRange));
     Intensities = {[]};
     

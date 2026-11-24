@@ -39,8 +39,16 @@ if isempty(SpaceGroups)
   % Read in file with space group numbers, symbols and notes.
   % Notes contain information on unique axis and settings.
   fh = fopen(SpaceGroupDataFile);
-  C = textscan(fh,'%f %s %s','commentstyle','%');
+  raw = fread(fh,'*char').';
   fclose(fh);
+  % Remove comment lines first. Octave's textscan stops early when
+  % CommentStyle is used, and its regexprep does not support multiline
+  % anchors.
+  lines = regexp(raw,'\r?\n','split');
+  lines = lines(~strncmp(lines,'%',1));
+  lines = lines(~cellfun(@isempty,strtrim(lines)));
+  raw = strjoin(lines,newline);
+  C = textscan(raw,'%f %s %s');
   [SpaceGroups.No,SpaceGroups.Names,SpaceGroups.Axes] = C{:};
 end
 

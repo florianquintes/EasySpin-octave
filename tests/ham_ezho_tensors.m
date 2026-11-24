@@ -6,12 +6,15 @@ rng(5);
 
 Sys.S = 3/2;
 
-% Populate some Ham* fields with random numbers
+% Populate some Ham* fields with random numbers. The subset selection is
+% deterministic and engine-independent (rand sequences differ between
+% MATLAB and Octave even for the same seed), so that each order in B gets
+% at least one field.
 for lB = 0:3
   for lS = 1:2*Sys.S
     if mod(lB+lS,2) ~= 0, continue; end
     for l = abs(lB-lS):(lB+lS)
-      if rand<0.2  % do not populate all fields
+      if mod(lB+lS+l,2) == 0
         field = sprintf('Ham%i%i%i',lB,lS,l);
         Sys.(field) = rand(1,2*l+1);
       end
