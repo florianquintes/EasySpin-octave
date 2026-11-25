@@ -20,12 +20,10 @@ ok(2) = s(1)==1 && s(end)==3 && sum(s)==4 && isequal(nOut,[2 0]);
 ok(3) = s(1)==1 && s(end)==1 && sum(s)==2 && isequal(nOut,[2 2]);
 
 % Warning only without the third output
-warnState = warning('off','all');
 lastwarn('');
 [~,~] = makespec(Range,nPoints,20);
 msg1 = lastwarn;
 lastwarn('');
 [~,~,~] = makespec(Range,nPoints,20);
 msg2 = lastwarn;
-warning(warnState);
 ok(4) = ~isempty(msg1) && isempty(msg2);

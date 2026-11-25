@@ -23,11 +23,17 @@ end
 % Invalid input
 badInputs = {'1H;14N', "1H;14N", ["1H","14N"], 14, ['1H';'2H']};
 for k = 1:numel(badInputs)
-  try
-    f(badInputs{k});
-    ok(end+1) = false; %#ok<AGROW>
-  catch
-    ok(end+1) = true; %#ok<AGROW>
+  if exist('OCTAVE_VERSION','builtin')>0 && k==3
+    % Octave has no string class: ["1H","14N"] is the char row '1H14N',
+    % which is valid input
+    ok(end+1) = isequal(f(badInputs{k}),{'1H14N'}); %#ok<AGROW>
+  else
+    try
+      f(badInputs{k});
+      ok(end+1) = false; %#ok<AGROW>
+    catch
+      ok(end+1) = true; %#ok<AGROW>
+    end
   end
 end
 
