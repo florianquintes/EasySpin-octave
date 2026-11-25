@@ -66,12 +66,12 @@ installationPath = installedVersion.Root;
 
 % The installation target is two directories above the easyspin functions:
 Path = strsplit(installationPath,filesep);
-installationPath = join(Path(1:end-2),filesep);
-installationPath = installationPath{1};
+installationPath = strjoin(Path(1:end-2),filesep);
+
 
 % Before downloading, check if the previous installation is in a write
 % protected directory
-fileName = join([installationPath "easyspininstalltest.txt"],filesep);
+fileName = [installationPath filesep 'easyspininstalltest.txt'];
 [fid,errmsg] = fopen(fileName, 'w');
 if ~isempty(errmsg) 
   error(['The EasySpin installation directory (' installationPath ') appears to be write protected. Please move EasySpin to a different directory and retry update or manually install the new EasySpin version.']);
@@ -80,8 +80,8 @@ else
   delete(fileName);
 end
 
-oldPath = join(Path(1:end-1),filesep);
-oldPath = oldPath{1};
+oldPath = strjoin(Path(1:end-1),filesep);
+
 
 disp(['Downloading EasySpin version (' versionToGet ')']);
 zipName = ['easyspin-' versionToGet '.zip'];

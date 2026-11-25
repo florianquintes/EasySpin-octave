@@ -44,7 +44,7 @@ end
 
 % Check if MATLAB has write access to working directory
 %--------------------------------------------------------------
-fileName = '.\tmpeasyspinupdatetest.txt';
+fileName = ['.' filesep 'tmpeasyspinupdatetest.txt'];
 [fid,errmsg] = fopen(fileName, 'w');
 if ~isempty(errmsg)
   if messages
@@ -210,12 +210,18 @@ function [VersionArray, VersionString] = convertVersionNumber(VersionInfo)
 % This version number, as well as the semantic version number in string
 % form is returned
 
-VersionString = join(VersionInfo(1:3),'.');
+% Octave regexp omits non-matched optional groups; MATLAB returns empty
+% strings for them. Pad to 5 entries so both engines see the same shape.
+for kToken = numel(VersionInfo)+1:5
+  VersionInfo{kToken} = '';
+end
+
+VersionString = {strjoin(VersionInfo(1:3),'.')};
 
 if isempty(VersionInfo{4})
   VersionInfo{4} = '5';
 else
-  VersionString = join({VersionString{:} VersionInfo{4}},'-');
+  VersionString = {strjoin({VersionString{:},VersionInfo{4}},'-')};
   switch VersionInfo{4}
     case 'dev'
       VersionInfo{4} = '0';
@@ -229,7 +235,7 @@ end
 if isempty(VersionInfo{5})
   VersionInfo{5} = '0';
 else
-  VersionString = join({VersionString{:} VersionInfo{5}},'.');
+  VersionString = {strjoin({VersionString{:},VersionInfo{5}},'.')};
 end
 
 VersionArray = cellfun(@str2double,VersionInfo);
