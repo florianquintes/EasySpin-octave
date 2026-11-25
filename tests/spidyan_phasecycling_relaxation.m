@@ -56,7 +56,9 @@ Expb.nPoints = [2 2];
 Expb.Dim1 = {'p1.Phase',pi/2};
 Expb.Dim2 = {'p2.Phase',pi/2};
 [~,signalDim] = spidyan(Sys,Expb,Opt);
-signalRef = squeeze(sum(w.'.*w.*signalDim,[1 2]))/4;
+% sum with vector dims is not supported in Octave 8 and below
+M = w.'.*w.*signalDim;
+signalRef = squeeze(sum(sum(M,1),2))/4;
 
 ok(2) = areequal(signalPC,signalRef,tol,'rel');
 
