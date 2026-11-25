@@ -157,7 +157,9 @@ end
 psf.NATOM = 0;  % this parameter should be checked against the trajectory 
                 % file to ensure that the files are compatible
                 
-AtomFormat = '%10d %8s %8d %8s %8s %4s %14f%14f%8d %*f %*f';
+% No trailing skip fields (%*f): Octave's textscan fails to match them
+% when the line has no more numbers, which desynchronizes the parsing.
+AtomFormat = '%10d %8s %8d %8s %8s %4s %14f%14f%8d';
 
 reachedNTITLE = false;
 reachedNATOM = false;
