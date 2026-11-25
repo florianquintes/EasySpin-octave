@@ -40,6 +40,17 @@ function TDSignal = cardamom_propagatedm(Sys, Par, Opt, MD, omega, CenterField)
 
 persistent cacheTensors cacheD2Traj cacheTensorTraj gTensorState ATensorState
 
+if nargin==6 && isempty(Sys) && isempty(Par) && isempty(omega) && isempty(CenterField)
+  % Clear the persistent caches. Octave cannot clear the persistents of a
+  % private function via clear(), so cardamom requests it this way.
+  cacheTensors = [];
+  cacheD2Traj = [];
+  cacheTensorTraj = [];
+  gTensorState = [];
+  ATensorState = [];
+  return
+end
+
 if ~isfield(Opt,'Verbosity')
   Opt.Verbosity = 0;
 end
@@ -240,9 +251,16 @@ switch PropagationMethod
     logmsg(2,'  combine local with global dynamics');
     if ~isempty(Par.RLab)
       RLabInv = permute(Par.RLab,[2,1,3,4]);
-      gTensor = pagemtimes(Par.RLab, pagemtimes(gTensor, RLabInv));
-      if includeHF
-        ATensor = pagemtimes(Par.RLab, pagemtimes(ATensor, RLabInv));
+      if is_octave
+        gTensor = pagemtimes_(Par.RLab, pagemtimes_(gTensor, RLabInv));
+        if includeHF
+          ATensor = pagemtimes_(Par.RLab, pagemtimes_(ATensor, RLabInv));
+        end
+      else
+        gTensor = pagemtimes(Par.RLab, pagemtimes(gTensor, RLabInv));
+        if includeHF
+          ATensor = pagemtimes(Par.RLab, pagemtimes(ATensor, RLabInv));
+        end
       end
     end
     
@@ -393,7 +411,11 @@ switch PropagationMethod
     %---------------------------------------------------------------------------
     if ~isempty(Par.qLab)
       D2Lab = wigD(Par.qLab);
-      D2Traj = pagemtimes(D2Lab, D2Traj);
+      if is_octave
+        D2Traj = pagemtimes_(D2Lab, D2Traj);
+      else
+        D2Traj = pagemtimes(D2Lab, D2Traj);
+      end
     end
         
     % Calculate Hamiltonians
@@ -441,7 +463,13 @@ switch PropagationMethod
     % Calculate tr(S_{+}\rho(t))
     %---------------------------------------------------------------------------
     Splus = sop(Sys.Spins,'+1');
-    TDSignal = squeeze(sum(Splus.'.*rho,[1 2]));
+    if is_octave
+      % Octave's sum does not support vector dimensions (before v9)
+      M = Splus.'.*rho;
+      TDSignal = sum(reshape(M,[],size(M,3)),1).';
+    else
+      TDSignal = squeeze(sum(Splus.'.*rho,[1 2]));
+    end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
   otherwise
@@ -475,7 +503,11 @@ rho = 0.5*repmat(eye(n),[1,1,size(U,3)]);
 TDSignal(1) = n/2;
 for iStep = 2:nSteps
   U_ = U(:,:,:,iStep-1);
-  rho = pagemtimes(U_,pagemtimes(rho,U_));
+  if is_octave
+    rho = pagemtimes_(U_,pagemtimes_(rho,U_));
+  else
+    rho = pagemtimes(U_,pagemtimes(rho,U_));
+  end
   trrho = 0;
   for k = 1:n
     trrho = trrho + rho(k,k,:);
@@ -491,10 +523,17 @@ function rho = propagate_istos(rho,U,nSteps)
 
 Uadj = conj(permute(U,[2,1,3,4])); % adjoint of propagator
 for iStep = 2:nSteps
-  rho(:,:,iStep,:) = ...
-    pagemtimes( U(:,:,iStep-1,:),...
-    pagemtimes( rho(:,:,iStep-1,:),...
-    Uadj(:,:,iStep-1,:) ) );
+  if is_octave
+    rho(:,:,iStep,:) = ...
+      pagemtimes_( U(:,:,iStep-1,:),...
+      pagemtimes_( rho(:,:,iStep-1,:),...
+      Uadj(:,:,iStep-1,:) ) );
+  else
+    rho(:,:,iStep,:) = ...
+      pagemtimes( U(:,:,iStep-1,:),...
+      pagemtimes( rho(:,:,iStep-1,:),...
+      Uadj(:,:,iStep-1,:) ) );
+  end
 end
 
 end

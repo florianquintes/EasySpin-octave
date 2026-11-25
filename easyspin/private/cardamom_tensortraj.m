@@ -23,6 +23,10 @@ if size(RTraj,1)~=3 || size(RTraj,2)~=3
   error('Rotation matrix trajectory needs to have size 3x3xnTrajxnSteps.')
 end
 
-TTraj = pagemtimes(RTraj, pagemtimes(T, RTrajInv));
+if is_octave
+  TTraj = pagemtimes_(RTraj, pagemtimes_(T, RTrajInv));
+else
+  TTraj = pagemtimes(RTraj, pagemtimes(T, RTrajInv));
+end
 
 end

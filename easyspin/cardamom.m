@@ -383,7 +383,12 @@ if useMD
     
   % Check for orthogonality of rotation matrices
   RTrajInv = permute(MD.RTraj,[2,1,3,4]);
-  if ~allclose(pagemtimes(MD.RTraj,RTrajInv),...
+  if is_octave
+    RCheck = pagemtimes_(MD.RTraj,RTrajInv);
+  else
+    RCheck = pagemtimes(MD.RTraj,RTrajInv);
+  end
+  if ~allclose(RCheck,...
                repmat(eye(3),1,1,size(MD.RTraj,3),size(MD.RTraj,4)),...
                1e-10)
     error('Rotation matrices in frame trajectory are not orthogonal.')
@@ -690,7 +695,12 @@ end
 logmsg(1,'Quantum propagation method: ''%s''',Opt.Method);
 logmsg(1,'Running simulation');
 
-clear cardamom_propagatedm % to clear persistent variables in function
+if is_octave
+  % Octave cannot clear persistents of private functions via clear()
+  cardamom_propagatedm([],[],[],[],[],[]);
+else
+  clear cardamom_propagatedm % to clear persistent variables in function
+end
 
 iter = 1;
 spcArray = [];
