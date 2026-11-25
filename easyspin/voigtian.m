@@ -96,14 +96,14 @@ end
 
 doConvolution = fwhmL>0 && fwhmG>0;
 if doConvolution
-  
+
   % Convolution
-  y1 = conv(yG,yL,'same');
+  y1 = convSame(yG,yL);
   if calculateQuadrature
     if fwhmL>fwhmG
-      y2 = conv(yG,yLquad,'same');
+      y2 = convSame(yG,yLquad);
     else
-      y2 = conv(yGquad,yL,'same');
+      y2 = convSame(yGquad,yL);
     end
   end
     
@@ -125,6 +125,26 @@ else
     y2 = yGquad;
   end
   
+end
+
+end
+
+% Same-size ("same") convolution of two equal-length vectors
+function y = convSame(yA,yB)
+
+N = numel(yA);
+if N*numel(yB)>1e7
+  % FFT-based convolution: for long vectors this is much faster than the
+  % direct convolution performed by conv(...,'same').
+  nfft = 2*N-1;
+  yfull = ifft(fft(yA(:).',nfft).*fft(yB(:).',nfft));
+  start = floor(numel(yB)/2)+1;
+  y = yfull(start:start+N-1);
+  if isreal(yA) && isreal(yB)
+    y = real(y);
+  end
+else
+  y = conv(yA,yB,'same');
 end
 
 end

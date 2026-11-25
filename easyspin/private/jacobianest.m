@@ -125,30 +125,50 @@ for i = 1:nx % loop over all variables
   % these are pure second-order estimates of the
   % first derivative, for each trial delta.
   derest = fdel.*repmat(0.5 ./ delta,n,1);
-  
+
   % The error term on these estimates has a second-order
   % component, but also some 4th- and 6th-order terms in it.
   % Use Romberg exrapolation to improve the estimates to
   % 6th order, as well as to provide the error estimate.
-  
-  % loop here, as rombextrap coupled with the trimming
-  % will get complicated otherwise.
-  for j = 1:n
-    [der_romb,errest] = romberg_extrapolation(StepRatio,derest(j,:),[2 4]);
-    
-    % trim off 3 estimates at each end of the scale
-    nest = length(der_romb);
-    trim = [1:3, nest+(-2:0)];
-    [der_romb,tags] = sort(der_romb);
-    der_romb(trim) = [];
-    tags(trim) = [];
-    
-    errest = errest(tags);
-    
-    % now pick the estimate with the lowest predicted error
-    [err(j,i),ind] = min(errest);
-    jac(j,i) = der_romb(ind);
-  end
+
+  % Romberg extrapolation, vectorized over all n output components
+  % (the per-component loop below was very slow in engines without JIT
+  % compilation, e.g. Octave)
+  rombexpon = [2 4];
+  nexpon = length(rombexpon);
+  ne = nsteps;
+  nwin = ne - (nexpon+2) + 1;
+  ind = bsxfun(@plus,(1:nexpon+2).',0:nwin-1);  % nwin x (nexpon+2)
+  % (Octave flattens matrix subscripts, so index with ind(:) and reshape)
+  rhs = permute(reshape(derest(:,ind(:)),n,nexpon+2,nwin),[2 3 1]);  % (nexpon+2) x nwin x n
+  srinv = 1/StepRatio;
+  rmat = ones(nexpon+2,nexpon+1);
+  rmat(2,2:3) = srinv.^rombexpon;
+  rmat(3,2:3) = srinv.^(2*rombexpon);
+  rmat(4,2:3) = srinv.^(3*rombexpon);
+  [qromb,rromb] = qr(rmat,0);
+  rinv = rromb\eye(nexpon+1);
+  cov1 = sum(rinv.^2,2); % 1 spare dof
+  % batched page-wise products via reshaping (pages are contiguous blocks)
+  tmp = reshape(qromb'*reshape(rhs,nexpon+2,[]),nexpon+1,nwin,n);
+  rombcoefs = reshape(rinv*reshape(tmp,nexpon+1,[]),nexpon+1,nwin,n);
+  der_romb = squeeze(rombcoefs(1,:,:)).';  % n x nwin
+  resid = rhs - reshape(rmat*reshape(rombcoefs,nexpon+1,[]),nexpon+2,nwin,n);
+  s = sqrt(sum(resid.^2,1));
+  errest = squeeze(s).'*12.7062047361747*sqrt(cov1(1));  % n x nwin
+
+  % trim off 3 estimates at each end of the scale
+  nest = nwin;
+  trim = [1:3, nest+(-2:0)];
+  [der_romb,tags] = sort(der_romb,2);
+  der_romb(:,trim) = [];
+  tags(:,trim) = [];
+  errest = errest(sub2ind(size(errest),repmat((1:n).',1,size(tags,2)),tags));
+
+  % now pick the estimate with the lowest predicted error
+  [err(:,i),ind] = min(errest,[],2);
+  jac(:,i) = der_romb(sub2ind(size(der_romb),(1:n).',ind));
+
 end
 
 end
@@ -163,53 +183,3 @@ vec(ind) = val;
 end
 
 
-% ============================================
-% subfunction - romberg extrapolation
-% ============================================
-function [der_romb,errest] = romberg_extrapolation(StepRatio,der_init,rombexpon)
-% do romberg extrapolation for each estimate
-%
-%  StepRatio - Ratio decrease in step
-%  der_init - initial derivative estimates
-%  rombexpon - higher order terms to cancel using the romberg step
-%
-%  der_romb - derivative estimates returned
-%  errest - error estimates
-%  amp - noise amplification factor due to the romberg step
-srinv = 1/StepRatio;
-% do nothing if no romberg terms
-nexpon = length(rombexpon);
-rmat = ones(nexpon+2,nexpon+1);
-% two romberg terms
-rmat(2,2:3) = srinv.^rombexpon;
-rmat(3,2:3) = srinv.^(2*rombexpon);
-rmat(4,2:3) = srinv.^(3*rombexpon);
-% qr factorization used for the extrapolation as well
-% as the uncertainty estimates
-[qromb,rromb] = qr(rmat,0);
-% the noise amplification is further amplified by the Romberg step.
-% amp = cond(rromb);
-% this does the extrapolation to a zero step size.
-ne = length(der_init);
-rhs = vec2mat(der_init,nexpon+2,ne - (nexpon+2));
-rombcoefs = rromb\(qromb'*rhs);
-der_romb = rombcoefs(1,:)';
-% uncertainty estimate of derivative prediction
-s = sqrt(sum((rhs - rmat*rombcoefs).^2,1));
-rinv = rromb\eye(nexpon+1);
-cov1 = sum(rinv.^2,2); % 1 spare dof
-errest = s'*12.7062047361747*sqrt(cov1(1));
-end % rombextrap
-
-% ============================================
-% subfunction - vec2mat
-% ============================================
-function mat = vec2mat(vec,n,m)
-% forms the matrix M, such that M(i,j) = vec(i+j-1)
-[i,j] = ndgrid(1:n,0:m-1);
-ind = i+j;
-mat = vec(ind);
-if n==1
-  mat = mat';
-end
-end % vec2mat

@@ -188,12 +188,24 @@ xi_summed = zeros(nStates,nStates);
 
 %%%%%%%%% Forwards %%%%%%%%%%
 
-[alpha(:,1), scale(1)] = normalise(prior(:) .* obslik(:,1));
+% The calls to normalise are inlined below for speed: in engines without
+% JIT compilation (e.g. Octave), the function call overhead in this
+% per-step loop is significant.
+
+a_ = prior(:) .* obslik(:,1);
+z = sum(a_);
+alpha(:,1) = a_/(z+(z==0));
+scale(1) = z;
 
 for iStep=2:nSteps
- [alpha(:,iStep), scale(iStep)] = normalise(transmat' * alpha(:,iStep-1) .* obslik(:,iStep));
+ a_ = transmat' * alpha(:,iStep-1) .* obslik(:,iStep);
+ z = sum(a_);
+ alpha(:,iStep) = a_/(z+(z==0));
+ scale(iStep) = z;
  if fwd_only  % useful for online EM
-   xi_summed = xi_summed + normalise((alpha(:,iStep-1) * obslik(:,iStep)') .* transmat);
+   x_ = (alpha(:,iStep-1) * obslik(:,iStep)') .* transmat;
+   z = sum(x_(:));
+   xi_summed = xi_summed + x_/(z+(z==0));
  end
 end
 
@@ -214,13 +226,22 @@ end
 beta = zeros(nStates,nSteps);
 
 beta(:,end) = ones(nStates,1);
-gamma(:,end) = normalise(alpha(:,end) .* beta(:,end));
+
+a_ = alpha(:,end) .* beta(:,end);
+z = sum(a_);
+gamma(:,end) = a_/(z+(z==0));
 
 for iStep=nSteps-1:-1:1
- b = beta(:,iStep+1) .* obslik(:,iStep+1);
- beta(:,iStep) = normalise(transmat * b);
- gamma(:,iStep) = normalise(alpha(:,iStep) .* beta(:,iStep));
- xi_summed = xi_summed + normalise((transmat .* (alpha(:,iStep) * b')));
+  b = beta(:,iStep+1) .* obslik(:,iStep+1);
+  a_ = transmat * b;
+  z = sum(a_);
+  beta(:,iStep) = a_/(z+(z==0));
+  a_ = alpha(:,iStep) .* beta(:,iStep);
+  z = sum(a_);
+  gamma(:,iStep) = a_/(z+(z==0));
+  x_ = transmat .* (alpha(:,iStep) * b');
+  z = sum(x_(:));
+  xi_summed = xi_summed + x_/(z+(z==0));
 end
 
 end

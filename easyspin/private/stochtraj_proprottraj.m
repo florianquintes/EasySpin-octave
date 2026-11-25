@@ -39,6 +39,41 @@ end
 %  (Eq. 61 from reference, without factor of 1/2)
 randAngSteps = genRandSteps(Sim);
 
+if ~isEigenPot && ~isNumericPot
+  % No orienting potential: the angular step at every time step is known
+  % in advance, so the sequential quaternion recursion
+  %   q(iStep) = R(iStep)*q(iStep-1)
+  % can be evaluated as a cumulative product of per-step rotation
+  % matrices, computed with a parallel prefix scan (all pages at once).
+  % This is mathematically identical to the loop below, but much faster
+  % in engines without JIT compilation (e.g. Octave).
+  nStepsScan = nSteps - startStep + 1;
+  if nStepsScan>0
+    if startStep==1
+      % Propagation is being extended: start from the last orientation set
+      q0 = q(:,:,end);
+      q = zeros(4,nTraj,nSteps);
+    else
+      q0 = q(:,:,startStep-1);
+    end
+    AngSteps = randAngSteps(:,:,startStep:nSteps);
+    for iTraj = 1:nTraj
+      R = rotmatPages(AngSteps(:,iTraj,:));
+      offset = 1;
+      while offset<nStepsScan
+        idxHi = offset+1:nStepsScan;
+        idxLo = 1:nStepsScan-offset;
+        R(:,:,idxHi) = pagemtimes4(R(:,:,idxHi),R(:,:,idxLo));
+        offset = 2*offset;
+      end
+      q0t = reshape(repmat(q0(:,iTraj),1,1,nStepsScan),4,1,nStepsScan);
+      qNew = pagemtimes4(R,q0t);
+      q(:,iTraj,startStep:nSteps) = reshape(qNew,4,1,nStepsScan);
+    end
+  end
+  return;
+end
+
 for iStep = startStep:nSteps
   
   if iStep==1
@@ -101,6 +136,49 @@ for iStep = startStep:nSteps
 %   end
   
 end
+
+end
+
+% Page-wise matrix multiplication of two arrays of 4x4 matrices
+%   A and B are 4 x 4 x K, the result is C(:,:,k) = A(:,:,k)*B(:,:,k).
+%   Equivalent to pagemtimes (MATLAB R2020b+, Octave 9+), implemented with
+%   broadcasting so that it also works in older engines.
+function C = pagemtimes4(A,B)
+
+K = size(A,3);
+C = zeros(4,size(B,2),K);
+for r = 1:4
+  Ar = reshape(A(r,:,:),4,1,K);
+  for c = 1:size(B,2)
+    C(r,c,:) = sum(Ar.*reshape(B(:,c,:),4,1,K),1);
+  end
+end
+
+end
+
+% Build the 4x4 left-multiplication rotation matrices for a batch of
+% angular steps, one page (4x4) per trajectory and time step.
+%   AngSteps is 3 x nTraj x nSteps, R is 4 x 4 x (nTraj*nSteps), with the
+%   trajectory index varying fastest within each time step.
+function R = rotmatPages(AngSteps)
+
+theta = sqrt(sum(AngSteps.^2,1));
+u = AngSteps./theta;
+st = sin(theta/2);
+a = u.*st;  % 3 x nTraj x nSteps
+ct = cos(theta/2);
+
+z = zeros(size(a));
+ux = reshape(a(1,:,:)-z(1,:,:),1,1,[]);
+uy = reshape(a(2,:,:)-z(2,:,:),1,1,[]);
+uz = reshape(a(3,:,:)-z(3,:,:),1,1,[]);
+ct = reshape(ct,1,1,[]);
+
+R = cat(1,...
+  cat(2,ct, -ux, -uy, -uz),...
+  cat(2,ux,  ct,  uz, -uy),...
+  cat(2,uy, -uz,  ct,  ux),...
+  cat(2,uz,  uy, -ux,  ct));
 
 end
 

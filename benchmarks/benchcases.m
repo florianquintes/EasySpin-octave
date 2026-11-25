@@ -304,7 +304,8 @@ C(end+1) = mk('transmitter_simulate','transmitter',{sig,Ain,Aout,'simulate'}); %
 
 tsig = linspace(0,1,50000);
 sig = cos(2*pi*100*tsig);
-C(end+1) = mk('rfmixer_dsb','rfmixer',{tsig,sig,9.5e3,'DSB'},2); %#ok<AGROW>
+Opt = struct('dt',2e-5);
+C(end+1) = mk('rfmixer_dsb','rfmixer',{tsig,sig,9.5e3,'DSB',Opt},2); %#ok<AGROW>
 
 % ======================================================================
 
