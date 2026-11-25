@@ -32,7 +32,10 @@ ok(3) = areequal(k,[0; N/(2*Sys.T1)*ones(N-1,1)],tol,'abs');
 
 % Coherences: decay with T2, no coupling to populations
 ok(4) = areequal(Gamma(idxCoh,idxCoh),eye(N^2-N)/Sys.T2,tol,'abs');
-ok(5) = ~any(Gamma(idxPop,idxCoh),'all') && ~any(Gamma(idxCoh,idxPop),'all');
+% Coherences: decay with T2, no coupling to populations
+Gpc = Gamma(idxPop,idxCoh);
+Gcp = Gamma(idxCoh,idxPop);
+ok(5) = ~any(Gpc(:)) && ~any(Gcp(:));
 
 % Electron and nucleus: nuclear coherences (product states 1-2 and 3-4) do
 % not decay, electron coherences decay with T2

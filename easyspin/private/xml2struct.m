@@ -211,8 +211,14 @@ end
 bytes = fread(fid,inf,'uint8')';
 fclose(fid);
 
-% Decode using the encoding declared in the XML declaration, if any
-str = native2unicode(bytes,'UTF-8');
+% Decode using the encoding declared in the XML declaration, if any.
+% Octave's native2unicode errors on invalid UTF-8 byte sequences (MATLAB
+% does not), so fall back to ISO-8859-1 in that case.
+try
+  str = native2unicode(bytes,'UTF-8');
+catch
+  str = native2unicode(bytes,'ISO-8859-1');
+end
 decl = regexp(str,'(?s)<\?xml.*?\?>','match','once');
 if ~isempty(decl)
   enc = regexp(decl,'encoding\s*=\s*"([^"]*)"','tokens','once');
@@ -361,11 +367,11 @@ while pos<=numel(T)
     case 'open'
       [kids,kidsText,kidsrawtext,pos] = buildTreeOctave(T,pos+1,t.name);
       element = makeElementOctave(t,kids,kidsText,kidsrawtext);
-      children = addElement(children,t.name,element);
+      children = addElement(children,validNameOctave(t.name),element);
       pos = pos+1;
     case 'selfclose'
       element = makeElementOctave(t,struct,struct,'');
-      children = addElement(children,t.name,element);
+      children = addElement(children,validNameOctave(t.name),element);
       pos = pos+1;
     case 'close'
       if strcmp(t.name,stopName)
