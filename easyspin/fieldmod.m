@@ -106,7 +106,11 @@ switch Method
     % spectrum is much narrower than the modulation amplitude, or if the
     % spectrum is non-zero at the edges of the field/frequency range.
     Ni = 10; % interpolation factor
-    spc = interp1(spc,1:1/Ni:length(spc),'makima');  % cubic interpolation
+    if is_octave
+      spc = interp1(spc,1:1/Ni:length(spc),'pchip');  % cubic interpolation
+    else
+      spc = interp1(spc,1:1/Ni:length(spc),'makima');  % cubic interpolation
+    end
     dx = dB/ppModAmp/Ni;
     x = -1+dx:2*dx:1-dx;
     modkernel = (-1)^Harmonic*chebyT(Harmonic,x)./sqrt(1-x.^2);
