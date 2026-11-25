@@ -37,10 +37,11 @@ function [Sys,data] = orca2easyspin_proptxtv6(propfile)
 if ~exist(propfile,'file')
   error('Cannot find file %s.',propfile);
 end
-L = cellstr(readlines(propfile));
+L = cellstr(strsplit(fileread(propfile),{sprintf('\r\n'),sprintf('\n')},'CollapseDelimiters',false));
+if isempty(L{end}), L(end) = []; end
 nLines = numel(L);
 
-if any(contains(L(1:min(5,nLines)),'!PROPERTIES!'))
+if any(cellfun(@(x)~isempty(strfind(x,'!PROPERTIES!')),L(1:min(5,nLines))))
   error('%s is an ORCA property file in the pre-ORCA-6 format, which is not supported by this function.',propfile);
 end
 
@@ -60,19 +61,20 @@ if isempty(sectionStart) || numel(sectionStart)~=numel(sectionEnd) || ...
     any(sectionEnd<sectionStart) || any(sectionStart(2:end)<sectionEnd(1:end-1))
   error('%s is not a properly formed ORCA property file: section structure ($Title ... $End) is corrupt.',propfile);
 end
-sectionTitle = strtrim(extractAfter(L(sectionStart),1));
+sectionTitle = cellfun(@(x)x(2:end),L(sectionStart),'UniformOutput',false);
+sectionTitle = strtrim(sectionTitle);
 
-requiredSections = ["Calculation_Status","Geometry","Calculation_Info"];
+requiredSections = {'Calculation_Status','Geometry','Calculation_Info'};
 for s = requiredSections
-  if ~any(sectionTitle==s)
+  if ~any(strcmp(sectionTitle,s))
     error('%s is not a properly formed ORCA property file: $%s section is missing.',propfile,s);
   end
 end
 
 % Parse relevant sections
 %--------------------------------------------------------------------------
-relevantSections = ["Calculation_Status","Geometry","Calculation_Info",...
-  "SCF_G_Tensor","SCF_D_Tensor","SCF_A_Tensor","SCF_EFG_Tensor"];
+relevantSections = {'Calculation_Status','Geometry','Calculation_Info',...
+  'SCF_G_Tensor','SCF_D_Tensor','SCF_A_Tensor','SCF_EFG_Tensor'};
 
 emptyData = struct('OrcaVersion',banner{1},'Multiplicity',[],'Charge',[],...
   'Elements',{{}},'xyz',[],'g_matrix',[],'d_raw',[],'ATensor',[],'EFGTensor',[]);
@@ -80,7 +82,7 @@ data = emptyData([]);
 
 for iSection = 1:numel(sectionStart)
   title = sectionTitle{iSection};
-  if ~any(title==relevantSections), continue; end
+  if ~any(strcmp(relevantSections,title)), continue; end
 
   P = parsesection(L(sectionStart(iSection)+1:sectionEnd(iSection)-1));
   if ~isfield(P,'GeometryIndex')
@@ -282,7 +284,10 @@ entryLines = find(isEntry);
 entryLines(end+1) = numel(L)+1;
 for e = 1:numel(entryLines)-1
   k = entryLines(e);
-  tok = regexp(L{k},'^\s*&(\w+)\s*(\[[^\]]*\])?\s*(.*)$','tokens','once');
+  % The attributes group uses an empty alternative so that it always
+  % participates in the match: Octave regexp omits non-matched optional
+  % groups, which would shift the remaining token positions.
+  tok = regexp(L{k},'^\s*&(\w+)\s*(\[[^\]]*\]|)\s*(.*)$','tokens','once');
   name = tok{1};
   attributes = tok{2};
   valuestr = strtrim(tok{3});

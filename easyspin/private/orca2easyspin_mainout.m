@@ -5,7 +5,8 @@ function [Sys,data] = orca2easyspin_mainout(mainfile)
 % File import and checks
 %--------------------------------------------------------------------------
 % Read entire file into cell array
-L = cellstr(readlines(mainfile));
+L = cellstr(strsplit(fileread(mainfile),{sprintf('\r\n'),sprintf('\n')},'CollapseDelimiters',false));
+if isempty(L{end}), L(end) = []; end
 
 % Remove empty lines & lines with a single character (to shorten file)
 rmv = cellfun(@(x)length(strtrim(x))<=1,L);
@@ -13,13 +14,13 @@ L(rmv) = [];
 nLines = numel(L);
 
 % Assert that this is an ORCA output file
-isOrcaOutputFile = nLines>=2 && contains(L{2},'* O   R   C   A *');
+isOrcaOutputFile = nLines>=2 && ~isempty(strfind(L{2},'* O   R   C   A *'));
 if ~isOrcaOutputFile
   error('This is not an ORCA output file.');
 end
 
 % Determine ORCA version
-versionLine = find(contains(L,'Program Version'),1);
+versionLine = find(cellfun(@(x)~isempty(strfind(x,'Program Version')),L),1);
 if isempty(versionLine)
   error('Could not find ORCA version information in the file.');
 end
@@ -55,7 +56,7 @@ runType(4).Step = 'RELAXED SURFACE SCAN STEP';
 type = 0;
 while k<=nLines && type==0
   for iType = 1:4
-    if contains(L{k},runType(iType).Header)
+    if ~isempty(strfind(L{k},runType(iType).Header))
       type = iType;
       break
     end
@@ -69,7 +70,7 @@ end
 % Look for step titles
 multipleStructures = type~=1;
 if multipleStructures
-  startIdx = find(contains(L,runType(type).Step));
+  startIdx = find(cellfun(@(x)~isempty(strfind(x,runType(type).Step)),L));
   nStructures = numel(startIdx);
 else
   startIdx = k;
@@ -331,7 +332,7 @@ if isempty(k)
 end
 
 % Locate g matrix (number of lines down from header depends on ORCA version)
-while ~contains(L{k},'The g-matrix')
+while isempty(strfind(L{k},'The g-matrix'))
   k = k+1;
 end
 
@@ -349,11 +350,11 @@ if readRawMatrix
   [gvals,gFrame] = diagonalizetensor(gsym);
 else
   % Read symmetrized g principal values and rotation matrix
-  while ~contains(L{k},'g(tot)')
+  while isempty(strfind(L{k},'g(tot)'))
     k = k+1;
   end
   gvals = sscanf(L{k}(12:end),'%f %f %f').';
-  while ~contains(L{k},'Orientation:')
+  while isempty(strfind(L{k},'Orientation:'))
     k = k+1;
   end
   R_g2M = parsematrix(L(k+(1:3)),12);
@@ -424,7 +425,7 @@ while k<=krange(end)
     Araw{iAtom} = parsematrix(L(idx:idx+2));
     % Move to line starting with A(Tot) (version-dependent)
     idx = idx+3;
-    while L{idx}(1:7)~=" A(Tot)"
+    while ~strcmp(L{idx}(1:7),' A(Tot)')
       idx = idx+1;
     end
     % Read principal values and eigenvectors

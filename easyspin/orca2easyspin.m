@@ -60,15 +60,15 @@ end
 %--------------------------------------------------------------------------
 [output_path,output_name,output_ext] = fileparts(OrcaOutput);
 
-if output_ext==".prop"
+if strcmp(output_ext,'.prop')
   % binary property file (ORCA versions < 5)
   readmode = 'propbin';
   fileType = 'binary ORCA property';
-elseif output_ext==".txt" && endsWith(output_name,".property")
+elseif strcmp(output_ext,'.txt') && endsWith(output_name,".property")
   % text-based property file (ORCA versions >= 6)
   readmode = 'proptxtv6';
   fileType = 'text-based ORCA property';
-elseif output_ext==".txt" && endsWith(output_name,"_property")
+elseif strcmp(output_ext,'.txt') && endsWith(output_name,"_property")
   error('ORCA 5 property files (_property.txt) are not supported. Provide the main output file instead.');
 else
   % main ORCA output file
