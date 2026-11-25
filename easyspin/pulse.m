@@ -266,7 +266,7 @@ if userIQ
   if isfield(Par,'TimeStep') && ~isempty(Par.TimeStep)
     t0 = t;
     t = t0(1):Par.TimeStep:t0(end);
-    IQ = interp1(t0,IQ,t,'spline');
+    IQ = interp1(t0,IQ,t,'spline','extrap');
   else
     Par.TimeStep = t(2)-t(1);
   end
@@ -804,7 +804,7 @@ else
       nu0 = nu0(ind);
       A0 = A0(ind);
     end
-    nu_adapted = interp1(t_f,nu0,t,'pchip');
+    nu_adapted = interp1(t_f,nu0,t,'pchip','extrap');
     
     % New frequency, phase and amplitude modulation functions
     modulation.freq = nu_adapted;
@@ -812,7 +812,7 @@ else
     modulation.phase = modulation.phase + abs(min(modulation.phase));  % zero phase offset at pulse center
     
     if strcmp(FrequencyModulation,'uniformq') || strcmp(Par.Type,'sech/tanh')
-      modulation.A = interp1(nu0,A0,nu_adapted,'pchip');
+      modulation.A = interp1(nu0,A0,nu_adapted,'pchip','extrap');
     end
     
   end

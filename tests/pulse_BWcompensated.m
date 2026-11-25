@@ -59,7 +59,7 @@ v1_range = interp1(f0*10^3,v1,f+Params.mwFreq*10^3);
 % Frequency dependence of t and time to frequency mapping
 const = trapz(1./v1_range.^2)/t0(end); % const  =  2pi/Qref
 t_f = cumtrapz((1/const)*(1./v1_range.^2));
-f_adapted = interp1(t_f,f+Params.mwFreq*10^3,t0,'pchip');
+f_adapted = interp1(t_f,f+Params.mwFreq*10^3,t0,'pchip','extrap');
 f_adapted = f_adapted-Params.mwFreq*10^3;
 phi_adapted = 2*pi*cumtrapz(t0,f_adapted); % Phase modulation
 phi_adapted = phi_adapted+abs(min(phi_adapted));
@@ -125,11 +125,11 @@ v1_range = A.*v1_range;
 % Frequency dependence of t and time to frequency mapping
 const = trapz(f,1./v1_range.^2)/t0(end); % const  =  2pi/Qref
 t_f = cumtrapz(f,(1/const)*(1./v1_range.^2));
-f_adapted = interp1(t_f,f+Params.mwFreq*10^3,t0,'pchip');
+f_adapted = interp1(t_f,f+Params.mwFreq*10^3,t0,'pchip','extrap');
 f_adapted = f_adapted-Params.mwFreq*10^3;
 phi_adapted = 2*pi*cumtrapz(t0,f_adapted); % Phase modulation
 phi_adapted = phi_adapted+abs(min(phi_adapted));
-A_adapted = interp1(f,A,f_adapted,'pchip');
+A_adapted = interp1(f,A,f_adapted,'pchip','extrap');
 
 IQ0 = A.*exp(1i*phi);
 IQ0_adapted = A_adapted.*exp(1i*phi_adapted);

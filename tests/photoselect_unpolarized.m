@@ -12,7 +12,7 @@ k = 'y';
 w_ref = photoselect(tdm,ori,k,NaN);
 
 % Approximate explicit integral over polarization angle alpha
-nAlpha = 1000;
+nAlpha = 10000;
 alpha = linspace(0,pi,nAlpha);
 w_test = zeros(1,nAlpha);
 for i = 1:nAlpha

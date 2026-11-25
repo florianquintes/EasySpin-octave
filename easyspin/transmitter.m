@@ -88,7 +88,7 @@ switch option
   case 'simulate'
     
     if is_octave
-      F = @(xq) interp1(Ain,Aout,xq,'spline');
+      F = @(xq) interp1(Ain,Aout,xq,'spline','extrap');
     else
       F = griddedInterpolant(Ain,Aout,'spline');
     end
@@ -98,7 +98,7 @@ switch option
     [OutputAmplitude,uniqueind] = unique(Aout);
     InputAmplitude = Ain(uniqueind);
     if is_octave
-      F = @(xq) interp1(OutputAmplitude,InputAmplitude,xq,'spline');
+      F = @(xq) interp1(OutputAmplitude,InputAmplitude,xq,'spline','extrap');
     else
       F = griddedInterpolant(OutputAmplitude,InputAmplitude,'spline');
     end

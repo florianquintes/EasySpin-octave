@@ -141,7 +141,7 @@ end
   
 % Pulse Fourier transform
 dt = (t0(2)-t0(1))/4;
-signal_ = interp1(t0,signal0,0:dt:t0(end),'spline');  
+signal_ = interp1(t0,signal0,0:dt:t0(end),'spline','extrap');  
 N = round((numel(f)-numel(signal_))/2);
 signal_ = [zeros(1,N-1) signal_ zeros(1,N)];
 
@@ -173,7 +173,7 @@ f_pulse = f_(indpulse);
 FT_pulse = FT(indpulse);
 
 % Interpolation of the transfer function onto the same axis
-H_ = interp1(f-mwFreq*1e3,H,f_pulse,'pchip');
+H_ = interp1(f-mwFreq*1e3,H,f_pulse,'pchip','extrap');
 
 % Convolution/deconvolution via frequency domain
 switch option
@@ -232,7 +232,7 @@ if estimateTimeStep
 end
   
 t = 0:Opt.TimeStep:t_(end);
-signal = interp1(t_,signal_,t,'spline');
+signal = interp1(t_,signal_,t,'spline','extrap');
 
 if isreal(signal0) && mwFreq==0
   signal = 2*real(signal);
@@ -291,7 +291,7 @@ switch type
     
     % Interpolation
     ind = find((f>FrequencyAxis(1)) & (f<FrequencyAxis(end)));
-    FrequencyResponse_ = interp1(FrequencyAxis,FrequencyResponse,f(ind),'spline');
+    FrequencyResponse_ = interp1(FrequencyAxis,FrequencyResponse,f(ind),'spline','extrap');
     
     % Separate real and imaginary contributions, if available
     if ~isreal(FrequencyResponse_)
