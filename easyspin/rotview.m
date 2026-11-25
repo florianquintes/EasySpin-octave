@@ -22,6 +22,10 @@
 
 function rotview(varargin)
 
+if is_octave
+  uishims_startup;
+end
+
 % Parameters
 %-------------------------------------------------------------------------------
 switch nargin
@@ -86,8 +90,13 @@ controlGrid.RowHeight{8} = 5*rowHeight;  % rotation matrix display
 
 % Euler angle sliders and edit fields
 angleNames = {'alpha','beta','gamma'};
-hSlider = gobjects(1,3);
-hEdit = gobjects(1,3);
+if is_octave
+  hSlider = uicomp();
+  hEdit = uicomp();
+else
+  hSlider = gobjects(1,3);
+  hEdit = gobjects(1,3);
+end
 for iAngle = 1:3
   hl = uilabel(controlGrid,'Text',[angleNames{iAngle} ' (deg)']);
   hl.Layout.Row = iAngle;
@@ -96,13 +105,21 @@ for iAngle = 1:3
     'Limits',[minAngle maxAngle],'MajorTicks',[],'MinorTicks',[],...
     'ValueChangingFcn',@(~,evt) rotview_setangle(iAngle,evt.Value),...
     'ValueChangedFcn',@(src,~) rotview_setangle(iAngle,src.Value));
-  hSlider(iAngle).Layout.Row = iAngle;
-  hSlider(iAngle).Layout.Column = 2;
+  ui_tmp = hSlider(iAngle);
+  ui_tmp.Layout.Row = iAngle;
+  hSlider(iAngle) = ui_tmp;
+  ui_tmp = hSlider(iAngle);
+  ui_tmp.Layout.Column = 2;
+  hSlider(iAngle) = ui_tmp;
   hEdit(iAngle) = uieditfield(controlGrid,'numeric',...
     'Limits',[minAngle maxAngle],'ValueDisplayFormat','%.3f',...
     'ValueChangedFcn',@(src,~) rotview_setangle(iAngle,src.Value));
-  hEdit(iAngle).Layout.Row = iAngle;
-  hEdit(iAngle).Layout.Column = 3;
+  ui_tmp = hEdit(iAngle);
+  ui_tmp.Layout.Row = iAngle;
+  hEdit(iAngle) = ui_tmp;
+  ui_tmp = hEdit(iAngle);
+  ui_tmp.Layout.Column = 3;
+  hEdit(iAngle) = ui_tmp;
 end
 
 % Buttons for zero and random Euler angles
@@ -143,23 +160,41 @@ matrixGrid = uigridlayout(controlGrid,[4 4],'Padding',[0 0 0 0],...
   'RowSpacing',0);
 matrixGrid.Layout.Row = 8;
 matrixGrid.Layout.Column = [1 3];
-hRowLabel = gobjects(1,3);
-hColLabel = gobjects(1,3);
-hMatrixElement = gobjects(3,3);
+if is_octave
+  hRowLabel = uicomp();
+  hColLabel = uicomp();
+  hMatrixElement = uicomp();
+else
+  hRowLabel = gobjects(1,3);
+  hColLabel = gobjects(1,3);
+  hMatrixElement = gobjects(3,3);
+end
 for k = 1:3
   hColLabel(k) = uilabel(matrixGrid,'Interpreter','tex');
-  hColLabel(k).Layout.Row = 1;
-  hColLabel(k).Layout.Column = k+1;
+  ui_tmp = hColLabel(k);
+  ui_tmp.Layout.Row = 1;
+  hColLabel(k) = ui_tmp;
+  ui_tmp = hColLabel(k);
+  ui_tmp.Layout.Column = k+1;
+  hColLabel(k) = ui_tmp;
   hRowLabel(k) = uilabel(matrixGrid,'Interpreter','tex');
-  hRowLabel(k).Layout.Row = k+1;
-  hRowLabel(k).Layout.Column = 1;
+  ui_tmp = hRowLabel(k);
+  ui_tmp.Layout.Row = k+1;
+  hRowLabel(k) = ui_tmp;
+  ui_tmp = hRowLabel(k);
+  ui_tmp.Layout.Column = 1;
+  hRowLabel(k) = ui_tmp;
 end
 set([hRowLabel hColLabel],'HorizontalAlignment','right');
 for iRow = 1:3
   for iCol = 1:3
     hMatrixElement(iRow,iCol) = uilabel(matrixGrid,'HorizontalAlignment','right');
-    hMatrixElement(iRow,iCol).Layout.Row = iRow+1;
-    hMatrixElement(iRow,iCol).Layout.Column = iCol+1;
+    ui_tmp = hMatrixElement(iRow,iCol);
+    ui_tmp.Layout.Row = iRow+1;
+    hMatrixElement(iRow,iCol) = ui_tmp;
+    ui_tmp = hMatrixElement(iRow,iCol);
+    ui_tmp.Layout.Column = iCol+1;
+    hMatrixElement(iRow,iCol) = ui_tmp;
   end
 end
 
@@ -179,12 +214,18 @@ rotview_refreshlist();
 %-------------------------------------------------------------------------------
 plotGrid = uigridlayout(plotPanel,[1 1],'Padding',[0 0 0 0],'BackgroundColor','w');
 hAx = uiaxes(plotGrid);
-hAx.Toolbar.Visible = 'off';
-hAx.Interactions = rotateInteraction;
+if ~is_octave
+  hAx.Toolbar.Visible = 'off';
+  hAx.Interactions = rotateInteraction;
+end
 
 % Frame axes: A dashed, B solid, plus nodal line etc. in black
 axisColors = {'r',[0 0.6 0],'b'};
-hLine = gobjects(1,10);
+if is_octave
+  hLine = [];
+else
+  hLine = gobjects(1,10);
+end
 for k = 1:3
   hLine(k) = line(hAx,'Color',axisColors{k},'LineStyle','--');
   hLine(k+3) = line(hAx,'Color',axisColors{k},'LineStyle','-');
@@ -195,7 +236,11 @@ for k = 7:10
 end
 
 % Axis labels
-hAxisLabel = gobjects(1,6);
+if is_octave
+  hAxisLabel = [];
+else
+  hAxisLabel = gobjects(1,6);
+end
 for k = 1:6
   hAxisLabel(k) = text(hAx,0,0,'');
 end
@@ -225,19 +270,27 @@ view(hAx,[167 16]);
 
 % Light fixed relative to the viewer: reposition it whenever the view changes
 hLight = camlight(hAx,'right');
-addlistener(hAx,'View','PostSet',@(~,~) camlight(hLight,'right'));
+if ~is_octave
+  addlistener(hAx,'View','PostSet',@(~,~) camlight(hLight,'right'));
+end
 
 % Low-level graphics functions (line, surface, patch) do not enable the
 % mouse interactions, so enable them explicitly
-enableDefaultInteractivity(hAx);
+if ~is_octave
+  enableDefaultInteractivity(hAx);
+end
 
 updateplot();
 
   function updateplot()
 
     for iAng = 1:3
-      hEdit(iAng).Value = angles(iAng);
-      hSlider(iAng).Value = angles(iAng);
+      ui_tmp = hEdit(iAng);
+      ui_tmp.Value = angles(iAng);
+      hEdit(iAng) = ui_tmp;
+      ui_tmp = hSlider(iAng);
+      ui_tmp.Value = angles(iAng);
+      hSlider(iAng) = ui_tmp;
     end
 
     setaxislabels();
@@ -251,7 +304,9 @@ updateplot();
       fmt = '%5.4f';
     end
     for iElement = 1:9
-      hMatrixElement(iElement).Text = sprintf(fmt,values(iElement));
+      ui_tmp = hMatrixElement(iElement);
+      ui_tmp.Text = sprintf(fmt,values(iElement));
+      hMatrixElement(iElement) = ui_tmp;
     end
 
     % Tensor ellipsoid, with principal axes along the axes of frame B
@@ -261,7 +316,7 @@ updateplot();
       set(hTensor,'XData',reshape(vecT(1,:),sz),'YData',reshape(vecT(2,:),sz),...
         'ZData',reshape(vecT(3,:),sz),'Visible','on');
     else
-      hTensor.Visible = 'off';
+      set(hTensor,'Visible','off');
     end
 
     v = {xA,yA,zA,xB,yB,zB,y1,-y1,x1,x2};
@@ -270,7 +325,8 @@ updateplot();
         'ZData',[0 v{iLine}(3)]);
     end
     for iLabel = 1:6
-      hAxisLabel(iLabel).Position = v{iLabel}*1.1;
+      p3 = reshape(v{iLabel}*1.1,1,3);
+      set(hAxisLabel(iLabel),'Position',p3);
     end
     set(hzzPlane,'XData',zzPlane(1,:),'YData',zzPlane(2,:),'ZData',zzPlane(3,:));
     set(hxyAPlane,'XData',xyAPlane(1,:),'YData',xyAPlane(2,:),'ZData',xyAPlane(3,:));
@@ -386,10 +442,14 @@ updateplot();
     for iAxis = 1:3
       labelA = ['{\it' xyz(iAxis) '}_{' frameA '}'];
       labelB = ['{\it' xyz(iAxis) '}_{' frameB '}'];
-      hAxisLabel(iAxis).String = labelA;
-      hAxisLabel(iAxis+3).String = labelB;
-      hColLabel(iAxis).Text = labelA;
-      hRowLabel(iAxis).Text = labelB;
+      set(hAxisLabel(iAxis),'String',labelA);
+      set(hAxisLabel(iAxis+3),'String',labelB);
+      ui_tmp = hColLabel(iAxis);
+      ui_tmp.Text = labelA;
+      hColLabel(iAxis) = ui_tmp;
+      ui_tmp = hRowLabel(iAxis);
+      ui_tmp.Text = labelB;
+      hRowLabel(iAxis) = ui_tmp;
     end
   end
 

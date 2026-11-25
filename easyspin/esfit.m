@@ -1205,6 +1205,10 @@ function setupGUI(data)
 
 global esfitdata gui
 
+if is_octave
+  uishims_startup;
+end
+
 Opt = esfitdata.Opts;
 
 % Main figure
@@ -1220,8 +1224,8 @@ if ~isempty(hPopup)
   clear hPopup
 end
 gui.Fig = uifigure('Tag','esfitFigure');
-if ~strcmp(gui.Fig.WindowStyle,'normal')
-  gui.Fig.WindowStyle = 'normal';
+if ~strcmp(get(gui.Fig,'WindowStyle'),'normal')
+  set(gui.Fig,'WindowStyle','normal');
 end
 set(gui.Fig,'Visible','off')
 
@@ -1467,10 +1471,20 @@ gui.ParameterTable = uitable('Parent',lgrid.params,...
                              'ColumnWidth',columnwidths,...
                              'Data',data,...
                              'UserData',colEditable);
-gui.ParameterTable.Layout.Row = 2;
+if is_octave
+  % uitable shim: store layout in app data (no Layout property in Octave)
+  setappdata(gui.ParameterTable.hc,'ui_layout',struct('row',2,'column',1));
+  ui_relayout(get(gui.ParameterTable.hc,'parent'));
+else
+  gui.ParameterTable.Layout.Row = 2;
+end
+if is_octave
+  % uistyle and addStyle are not available in Octave
+else
 if ~verLessThan('Matlab','9.13')
   s = uistyle('Interpreter','html');
   addStyle(gui.ParameterTable,s);
+end
 end
 
 % FitOption selection
@@ -1724,7 +1738,7 @@ gui.LogBox = uitextarea('Parent',lgrid.log,...
 copymenu = uicontextmenu(gui.Fig);
 uimenu(copymenu,'Text','Copy to clipboard','Callback',@copyLog);
 gui.LogBox.ContextMenu = copymenu;
-drawnow limitrate
+if is_octave, drawnow; else, drawnow limitrate; end
 
 % Algorithm settings pop-up figure
 %-------------------------------------------------------------------------------
@@ -1787,6 +1801,9 @@ for i = 1:numel(esfitdata.AlgorithmNames)
   tabgrid.RowHeight = [num2cell(repmat(hElement,1,numel(setting))),{'1x'}];
   tabgrid.ColumnWidth = {'0.8x','1x'};
   clear hsetting
+  if is_octave
+    hsetting = uicomp();
+  end
   for j = 1:numel(setting)
     uilabel('Parent',tabgrid,...
         'Text',setting{j},...
@@ -1965,9 +1982,9 @@ for i = 1:N
   gui.expdata(i) = line(gui.dataaxes(i),x,expdata,'Color','k','Marker','.','LineStyle','none','DisplayName','expdata');
   gui.currsimdata(i) = line(gui.dataaxes(i),x,NaNdata,'Color','r','DisplayName','currsim');
   gui.bestsimdata(i) = line(gui.dataaxes(i),x,NaNdata,'Color',[0 0.6 0],'DisplayName','bestsim');
-  gui.dataaxes(i).XLim = [minx maxx];
-  gui.dataaxes(i).YLim = YLimits;
-  gui.dataaxes(i).ButtonDownFcn = @(src,evt) axesButtonDownFcn(src);
+  set(gui.dataaxes(i),'XLim',[minx maxx]);
+  set(gui.dataaxes(i),'YLim',YLimits);
+  set(gui.dataaxes(i),'ButtonDownFcn',@(src,evt) axesButtonDownFcn(src));
   grid(gui.dataaxes(i),'on');
   box(gui.dataaxes(i),'on')
   if ~gui.showxaxis % no x-axis defined
@@ -2067,7 +2084,7 @@ try
 catch ME
   if isfield(esfitdata,'modelEvalError') && esfitdata.modelEvalError
     return
-  elseif contains(ME.stack(1).name,'esfit')
+  elseif ~isempty(strfind(ME.stack(1).name,'esfit'))
     GUIErrorHandler(ME);
     return;
   else
@@ -2212,7 +2229,7 @@ set(gui.clearSetButton,'Enable','off');
 
 % Disable mask tools
 for i = 1:numel(gui.dataaxes)
-  gui.dataaxes(i).ButtonDownFcn = [];
+  set(gui.dataaxes(i),'ButtonDownFcn',[]);
 end
 set(gui.clearMaskButton,'Enable','off');
 set(gui.MaskCheckbox,'Enable','off');
@@ -2244,7 +2261,7 @@ try
 catch ME
   if isfield(esfitdata,'modelEvalError') && esfitdata.modelEvalError
     return
-  elseif contains(ME.stack(1).name,'esfit')
+  elseif ~isempty(strfind(ME.stack(1).name,'esfit'))
     GUIErrorHandler(ME);
     return;
   else
@@ -2373,10 +2390,10 @@ set(gui.LogBox,'Value',{''})
 % Remove simulations from plot
 for i = 1:esfitdata.nDataSets
 
-  gui.bestsimdata(i).YData = NaN(size(gui.bestsimdata(i).YData));
-  gui.currsimdata(i).YData = NaN(size(gui.currsimdata(i).YData));
-  gui.baselinedata(i).YData = NaN(size(gui.baselinedata(i).YData));
-  gui.residualdata(i).YData = NaN(size(gui.residualdata(i).YData));
+  set(gui.bestsimdata(i),'YData',NaN(size(get(gui.bestsimdata(i),'YData'))));
+  set(gui.currsimdata(i),'YData',NaN(size(get(gui.currsimdata(i),'YData'))));
+  set(gui.baselinedata(i),'YData',NaN(size(get(gui.baselinedata(i),'YData'))));
+  set(gui.residualdata(i),'YData',NaN(size(get(gui.residualdata(i),'YData'))));
 
   if esfitdata.nDataSets>1
     gui.multifitScale(i).Value = 0;
@@ -2480,7 +2497,7 @@ for p = 1:nParams
     if oldvaluestring(idx)~=newvaluestring(idx), break; end
     idx = idx + 1;
   end
-  if verLessThan('Matlab','9.13') % 9.13 = 2022b
+  if is_octave || verLessThan('Matlab','9.13') % 9.13 = 2022b
     str = newvaluestring;
   else
     active = data{p,2};
@@ -2512,7 +2529,7 @@ if info.newbest
       if oldvaluestring(idx)~=newvaluestring(idx), break; end
       idx = idx + 1;
     end
-    if verLessThan('Matlab','9.13') % 9.13 = 2022b
+    if is_octave || verLessThan('Matlab','9.13') % 9.13 = 2022b
       str = newvaluestring;
     else
       active = data{p,2};
@@ -2585,7 +2602,7 @@ gui.ParameterTable.Data = data;
 
 updatermsdplot;
 
-drawnow limitrate
+if is_octave, drawnow; else, drawnow limitrate; end
 
 end
 %===============================================================================
@@ -2679,7 +2696,7 @@ if ~isempty(fitsets)
         set(gui.residualdata(i),'YData',residualdata);
       end
     end
-    drawnow limitrate
+    if is_octave, drawnow; else, drawnow limitrate; end
   end
 end
 
@@ -3011,16 +3028,19 @@ for i = 1:esfitdata.nDataSets
 
   idx = esfitdata.idx{i};
 
-  dataplots = gui.dataaxes(i).Children;
+  dataplots = get(gui.dataaxes(i),'Children');
 
   % Get YData for all visible line plots in axes
   plottedData = [];
   for j = 1:numel(dataplots)
-    if isa(dataplots(j),'matlab.graphics.primitive.Line') && ...
-        dataplots(j).Visible && ~any(isnan(dataplots(j).YData))
-      plottedData = [plottedData; dataplots(j).YData(:)];
-      if strcmp(dataplots(j).DisplayName,'expdata')
-        plottedExpData = dataplots(j).YData(:);
+    if isa(dataplots(j),'matlab.graphics.primitive.Line') || is_octave
+      vis = get(dataplots(j),'Visible');
+      yd = get(dataplots(j),'YData');
+      if vis && ~any(isnan(yd))
+        plottedData = [plottedData; yd(:)];
+        if strcmp(get(dataplots(j),'DisplayName'),'expdata')
+          plottedExpData = yd(:);
+        end
       end
     end
   end
@@ -3049,14 +3069,16 @@ for i = 1:esfitdata.nDataSets
 
   % Update tile number position
   if isfield(gui,'TilesButton') && gui.TilesButton.Value
-    gui.tileID(i).Position(1:2) = [minx+0.05*(maxx-minx) YLimits(2)-0.05*diff(YLimits)];
+    tpos = get(gui.tileID(i),'Position');
+    tpos(1:2) = [minx+0.05*(maxx-minx) YLimits(2)-0.05*diff(YLimits)];
+    set(gui.tileID(i),'Position',tpos);
   end
 
   % Readjust mask patches
-  tmp = gui.dataaxes(i).UserData;
+  tmp = get(gui.dataaxes(i),'UserData');
   if isfield(tmp,'maskPatch') && ~isempty(tmp.maskPatch)
     for mp = 1:numel(tmp.maskPatch)
-      tmp.maskPatch(mp).YData = YLimits([1 1 2 2]).';
+      set(tmp.maskPatch(mp),'YData',YLimits([1 1 2 2]).');
     end
   end
 
@@ -3080,7 +3102,7 @@ if cidx==2
   activeParameters = sum(cell2mat(hTable.Data(:,2)));
   gui.nParamsField.Value = activeParameters;
   gui.nParamsFieldPopup.Value = activeParameters;
-  if contains(esfitdata.Opts.Method,'simplex')
+  if ~isempty(strfind(esfitdata.Opts.Method,'simplex'))
     updateAlgorithmSettings(gui.AlgorithmTabs.Children==gui.AlgorithmTabs.SelectedTab);
   end
   if allParamsFixed
@@ -3180,11 +3202,13 @@ x1 = x(ind);
 
 % Create temporary patch updating with user mouse motion
 maskColor = [1 1 1]*0.95;
-tmpmask = patch(dataaxes,x1*ones(1,4),dataaxes.YLim([1 1 2 2]),maskColor,'Tag','maskPatch','EdgeColor','none');
+ylim_ = get(dataaxes,'YLim');
+tmpmask = patch(dataaxes,x1*ones(1,4),ylim_([1 1 2 2]),maskColor,'Tag','maskPatch','EdgeColor','none');
 
 % Move new patch to the back
-c = dataaxes.Children([2:end 1]);
-dataaxes.Children = c;
+c = get(dataaxes,'Children');
+c = c([2:end 1]);
+set(dataaxes,'Children',c);
 
 % Continuously update patch based on mouse position until next user click
 for i = 1:numel(gui.dataaxes)
@@ -3192,9 +3216,9 @@ for i = 1:numel(gui.dataaxes)
 end
 set(gui.Fig,'WindowButtonMotionFcn',@(hObject,eventdata) drawmaskedregion(dataaxes,tmpmask));
 set(gui.Fig,'WindowButtonDownFcn',@(src,event)uiresume(src));
-dataaxes.ButtonDownFcn = [];
+set(dataaxes,'ButtonDownFcn',[]);
 uiwait(gui.Fig);
-dataaxes.ButtonDownFcn = @(src,evt) axesButtonDownFcn(src);
+set(dataaxes,'ButtonDownFcn',@(src,evt) axesButtonDownFcn(src));
 set(gui.Fig,'WindowButtonMotionFcn',[])
 set(gui.Fig,'WindowButtonDownFcn',[])
 
@@ -3213,7 +3237,7 @@ end
 %===============================================================================
 function drawmaskedregion(dataaxes,tmpmask)
 cp = get(dataaxes,'CurrentPoint');
-xdata = tmpmask.XData;
+xdata = get(tmpmask,'XData');
 xdata(2:3) = cp(1,1);
 set(tmpmask,'XData',xdata);
 end
@@ -3229,7 +3253,7 @@ for i = 1:esfitdata.nDataSets
   idx = esfitdata.idx{i};
   x = esfitdata.Opts.x(idx).';
 
-  tmp = gui.dataaxes(i).UserData;
+  tmp = get(gui.dataaxes(i),'UserData');
 
   % Delete existing mask patches
   if isfield(tmp,'maskPatch') && ~isempty(tmp.maskPatch)
@@ -3251,19 +3275,21 @@ for i = 1:esfitdata.nDataSets
   nMaskPatches = size(excludedRegions,1);
   for r = 1:nMaskPatches
     x_patch = excludedRegions(r,[1 2 2 1]);
-    y_patch = gui.dataaxes(i).YLim([1 1 2 2]);
+    y_patch = get(gui.dataaxes(i),'YLim');
+    y_patch = y_patch([1 1 2 2]);
     tmp.maskPatch(r) = patch(gui.dataaxes(i),x_patch,y_patch,maskColor,'EdgeColor','none');
   end
 
   % Reorder so that mask patches are in the back
-  c = gui.dataaxes(i).Children([nMaskPatches+1:end, 1:nMaskPatches]);
-  gui.dataaxes(i).Children = c;
+  c = get(gui.dataaxes(i),'Children');
+  c = c([nMaskPatches+1:end, 1:nMaskPatches]);
+  set(gui.dataaxes(i),'Children',c);
 
-  gui.dataaxes(i).UserData = tmp;
+  set(gui.dataaxes(i),'UserData',tmp);
 
 end
 
-drawnow limitrate
+if is_octave, drawnow; else, drawnow limitrate; end
 
 end
 %===============================================================================
@@ -3299,7 +3325,7 @@ if ~iscell(msg)
 end
 % Highlight errors
 iserror = false;
-if any(contains(msg,'Simulation function error','IgnoreCase',true))
+if ~isempty(regexpi(msg,'Simulation function error','once'))
   iserror = true;
 end
 for i = 1:numel(msg)
@@ -3316,7 +3342,7 @@ if iserror
   txt{end+1} = '';
 end
 set(gui.LogBox,'Value',txt)
-drawnow limitrate
+if is_octave, drawnow; else, drawnow limitrate; end
 scroll(gui.LogBox,'bottom')
 
 end
@@ -3397,7 +3423,7 @@ for i = 1:nTabs
   end
 end
 
-if contains(ME.stack(1).name,'esfit')
+if ~isempty(strfind(ME.stack(1).name,'esfit'))
   updateLogBox({ME.stack(1).name,' error:',ME.message})
 else
   updateLogBox({'Simulation function error:',ME.message})

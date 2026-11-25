@@ -14,6 +14,10 @@
 
 function isotopes()
 
+if is_octave
+  uishims_startup;
+end
+
 % Settings
 figTag = 'isotopesfig';
 XbandField = 340;  % mT
@@ -192,10 +196,25 @@ set(hTable,...
   'Position',[xOff border+bottomHeight windowWidth-2*border tableHeight]);
 figdata.hTable = hTable;
 
-tabledata = data(:,{'isotope','abundance','spin','gn','gamma','qm'});
-tabledata.NMRfreq = zeros(height(tabledata),1);
+if is_octave
+  tabledata = struct();
+  tabledata.isotope = data.isotope;
+  tabledata.abundance = data.abundance;
+  tabledata.spin = data.spin;
+  tabledata.gn = data.gn;
+  tabledata.gamma = data.gamma;
+  tabledata.qm = data.qm;
+  tabledata.NMRfreq = zeros(numel(data.isotope),1);
+else
+  tabledata = data(:,{'isotope','abundance','spin','gn','gamma','qm'});
+  tabledata.NMRfreq = zeros(height(tabledata),1);
+end
 
-hTable.Data = tabledata;
+if is_octave
+  hTable.Data = isotopesTable2cell(tabledata);
+else
+  hTable.Data = tabledata;
+end
 hTable.ColumnWidth = 'auto';
 hTable.SelectionType = 'row';
 hTable.ColumnName = {'Isotope','Abundance (%)','Spin',...
@@ -209,7 +228,7 @@ guidata(hFig,figdata);
 updateTable(hFig);
 
 movegui(hFig,'center');
-hFig.Visible = 'on';
+set(hFig,'Visible','on');
 
 end
 
@@ -220,7 +239,7 @@ Element = src.Text;
 hFig = src.Parent;
 data = guidata(hFig);
 
-if Element=="all", Element = ''; end
+if strcmp(Element,'all'), Element = ''; end
 data.Element = Element;
 
 % Highlight selected button, restore previously selected one
@@ -250,14 +269,14 @@ data.tableData.NMRfreq = B0*1e-3*nmagn*data.tableData.gn/planck/1e6;
 
 % Filter table by element
 if isempty(element)
-  idx = true(height(data.tableData),1);
+  idx = true(numel(data.tableData.isotope),1);
 else
-  idx = data.fullData.element==string(element);
+  idx = cellfun(@(s)strcmp(s,element),cellstr(data.fullData.element));
 end
 
 % Hide unstable isotopes if desired
 if ~data.hUnstableCheckbox.Value
-  idx = idx & data.fullData.radioactive=="-";
+  idx = idx & strcmp(cellstr(data.fullData.radioactive),'-');
 end
 
 % Hide nonmagnetic isotopes if desired
@@ -271,7 +290,15 @@ idx = idx & data.fullData.spin>=0;
 if ~any(idx)
   hTable.Data = [];
 else
-  hTable.Data = data.tableData(idx,:);
+  if is_octave
+    td = data.tableData;
+    sub = struct('isotope',td.isotope(idx),'abundance',td.abundance(idx),...
+      'spin',td.spin(idx),'gn',td.gn(idx),'gamma',td.gamma(idx),...
+      'qm',td.qm(idx),'NMRfreq',td.NMRfreq(idx));
+    hTable.Data = isotopesTable2cell(sub);
+  else
+    hTable.Data = data.tableData(idx,:);
+  end
 end
 
 end
@@ -320,9 +347,25 @@ end
 C{11} = isoSymbols(:);
 
 % Construct table
-vnames = {'Z','N','radioactive','element','name','spin',...
-  'gn','abundance','qm','gamma','isotope'};
-data = table(C{:},'VariableNames',vnames);
+if is_octave
+  % Octave 8 has no table type: use a struct of column arrays
+  data = struct();
+  data.Z = C{1};
+  data.N = C{2};
+  data.radioactive = C{3};
+  data.element = C{4};
+  data.name = C{5};
+  data.spin = C{6};
+  data.gn = C{7};
+  data.abundance = C{8};
+  data.qm = C{9};
+  data.gamma = C{10};
+  data.isotope = C{11};
+else
+  vnames = {'Z','N','radioactive','element','name','spin',...
+    'gn','abundance','qm','gamma','isotope'};
+  data = table(C{:},'VariableNames',vnames);
+end
 
 end
 
@@ -377,5 +420,23 @@ function setField(hFieldEdit,Field)
 hFieldEdit.Value = Field;  % mT
 
 updateTable(ancestor(hFieldEdit,'figure'));
+
+end
+
+
+%-------------------------------------------------------------------------------
+function C = isotopesTable2cell(td)
+
+fields = {'isotope','abundance','spin','gn','gamma','qm','NMRfreq'};
+n = numel(td.isotope);
+C = cell(n,numel(fields));
+for k = 1:numel(fields)
+  v = td.(fields{k});
+  if iscell(v)
+    C(:,k) = v(:);
+  else
+    C(:,k) = v(:);
+  end
+end
 
 end
