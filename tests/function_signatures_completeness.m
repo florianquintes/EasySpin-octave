@@ -37,8 +37,8 @@ items = setdiff(items,exclusions);
 
 % Determine for each item whether function and signature are present
 for i = numel(items):-1:1
-  sig_present(i) = ~isempty(find(matches(funcsigs,items{i}),1));
-  func_present(i) = ~isempty(find(matches(funcs,items{i}),1));
+  sig_present(i) = ~isempty(find(strcmp(funcsigs,items{i}),1));
+  func_present(i) = ~isempty(find(strcmp(funcs,items{i}),1));
 end
 
 ok = all(sig_present & func_present);
