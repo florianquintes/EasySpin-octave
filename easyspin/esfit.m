@@ -1254,6 +1254,7 @@ fontsizetbl = 11;
 %-------------------------------------------------------------------------------
 lgrid.main = uigridlayout(gui.Fig,[1 2],'Padding',[1 1 1 1]*spacing,'ColumnSpacing',spacing);
 lgrid.main.ColumnWidth = {'7x','3x'};
+gui.MainGrid = lgrid.main;
 
 % left panel: parameter table and plot
 lgrid.left = uigridlayout(lgrid.main,[2 1],'Padding',[0 0 0 0]);
@@ -1702,7 +1703,7 @@ gui.RmsLogPlot = uibutton('state','Parent',rmsdinfobox,...
 hAx = uiaxes('Parent',lgrid.rmsdplot,'Units','pixels','Layer','top');
 gui.rmsdline = line(hAx,1,NaN,'Marker','.','LineStyle','none','DisplayName','rmsdline');
 set(gui.rmsdline,'MarkerSize',5,'Color',[0.2 0.2 0.8]);
-set(hAx,'box','on','YScale','lin','XTick',[],'YAxisLoc','right','Layer','top','YGrid','on');
+set(hAx,'box','on','YScale','lin','XTick',[],'YAxisLocation','right','Layer','top','YGrid','on');
 
 gui.logLine = uilabel('Parent',lgrid.rmsdplot,...
           'Text','','WordWrap','on',...
@@ -1758,6 +1759,7 @@ set(gui.Popup,'CloseRequestFcn',@openAlgorithmSettings);
 %-------------------------------------------------------------------------------
 lgrid.main = uigridlayout(gui.Popup,[3 1],'Padding',[1 1 1 1]*spacing,'RowSpacing',5);
 lgrid.main.RowHeight = {hElement,hElement,'1x'};
+gui.PopupGrid = lgrid.main;
 
 dropdownbox = uigridlayout(lgrid.main,[1 4],'Padding',[0 0 0 0],'ColumnSpacing',0);
 dropdownbox.ColumnWidth = {'0.6x','1x','0.2x','0.6x'};
@@ -3438,14 +3440,14 @@ function openAlgorithmSettings(~,~)
 
 global esfitdata gui
 
-if strcmp(gui.Popup.Visible,'off')
+if strcmp(get(gui.Popup,'Visible'),'off')
   AlgorithmID = esfitdata.Opts.AlgorithmID;
   if AlgorithmID<=numel(gui.AlgorithmTabs.Children)
     gui.AlgorithmTabs.SelectedTab = gui.AlgorithmTabs.Children(AlgorithmID);
   end
   set(gui.nParamsFieldPopup,'Value',sum(~esfitdata.fixedParams));
   set(gui.Popup,'Visible','on')
-elseif strcmp(gui.Popup.Visible,'on')
+elseif strcmp(get(gui.Popup,'Visible'),'on')
   set(gui.Popup,'Visible','off');
 end
 
@@ -3651,11 +3653,11 @@ global gui
 
 switch type
   case 'main'
-    newPosition = gui.Fig.Position;
+    newPosition = get(gui.Fig,'Position');
     minwidth = 900;
     minheight = 650;
   case 'popup'
-    newPosition = gui.Popup.Position;
+    newPosition = get(gui.Popup,'Position');
     minwidth = 300;
     minheight = 300;
 end
@@ -3672,9 +3674,16 @@ end
 
 switch type
   case 'main'
-    gui.Fig.Position = newPosition;
+    set(gui.Fig,'Position',newPosition);
   case 'popup'
-    gui.Popup.Position = newPosition;
+    set(gui.Popup,'Position',newPosition);
+end
+
+% Re-layout the grid shims after a resize (Octave uifigure shims do not
+% relayout automatically)
+if is_octave
+  if isfield(gui,'MainGrid'), ui_relayout(gui.MainGrid); end
+  if isfield(gui,'PopupGrid'), ui_relayout(gui.PopupGrid); end
 end
 
 end

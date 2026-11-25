@@ -73,13 +73,13 @@ for k = 1:numel(kids)
 
   if r>st.rows || c>st.cols, continue; end
 
-  x = pos(1)+pad(1)+sum(colw(1:c-1)) + csp*(c-1);
+  x = pad(1)+sum(colw(1:c-1)) + csp*(c-1);
   w = sum(colw(c:min(c+colspan-1,st.cols))) + csp*max(0,colspan-1);
   ch = sum(rowh(r:min(r+rowspan-1,st.rows))) + rsp*max(0,rowspan-1);
   if w<=0 || ch<=0, continue; end
 
-  % row 1 is at the top of the grid
-  y = pos(2)+pos(4)-pad(4)-ch - (sum(rowh(1:r-1)) + rsp*(r-1));
+  % Child positions are relative to the grid panel (row 1 at the top)
+  y = pos(4)-pad(4)-ch - (sum(rowh(1:r-1)) + rsp*(r-1));
   ui_placechild(kid, [x y w ch]);
 end
 

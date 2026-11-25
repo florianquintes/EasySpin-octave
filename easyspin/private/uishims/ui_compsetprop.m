@@ -18,13 +18,16 @@ switch name
     if strcmp(c.style,'popupmenu')
       items = get(h,'string');
       if ischar(items), items = {items}; end
+      id = getappdata(h,'ui_itemsdata');
+      if iscell(id) && all(cellfun(@isnumeric,id))
+        id = [id{:}];
+      end
       if ischar(val) || (iscell(val) && isscalar(val) && ischar(val{1}))
         s = val;
         if iscell(s), s = s{1}; end
         idx = find(strcmp(items,s),1);
         if isempty(idx)
           v = str2double(s);
-          id = getappdata(h,'ui_itemsdata');
           if ~isempty(id) && any(id==v)
             idx = find(id==v,1);
           elseif ~isnan(v) && v>=1 && v<=numel(items) && v==round(v)
@@ -35,7 +38,16 @@ switch name
         end
         set(h,'value',idx);
       else
-        set(h,'value',val);
+        % Numeric values are interpreted like MATLAB dropdown values:
+        % first against ItemsData, then as an index into Items.
+        if ~isempty(id) && any(id==val)
+          idx = find(id==val,1);
+        elseif ~isempty(val) && val>=1 && val<=numel(items) && val==round(val)
+          idx = val;
+        else
+          idx = 1;
+        end
+        set(h,'value',idx);
       end
     elseif strcmp(c.style,'edit') && strcmp(getappdata(h,'ui_kind'),'numeric')
       set(h,'string',num2str(val));

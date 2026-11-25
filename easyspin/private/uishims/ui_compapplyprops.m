@@ -11,4 +11,14 @@ while k<=numel(args)
   k = k+2;
 end
 
+% Components without an explicit Layout get flow-placed into the parent
+% grid; always refresh the parent layout after construction. uicomp wraps
+% a handle in .hc, container wrappers in .panel.
+try
+  h = c.hc;
+catch
+  h = c.panel;
+end
+ui_relayoutparent(h);
+
 end
