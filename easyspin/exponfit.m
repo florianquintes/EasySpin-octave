@@ -129,8 +129,15 @@ A = y(1)-C;
 dt = t(2)-t(1);
 integral_ = sum(y-C)*dt;
 kGuessed = A/integral_;
-if kGuessed<0
-  kGuessed = 1/(length(t)/2*dt);
+if is_octave
+  % Octave compares complex values by magnitude, MATLAB by real part
+  if real(kGuessed)<0
+    kGuessed = 1/(length(t)/2*dt);
+  end
+else
+  if kGuessed<0
+    kGuessed = 1/(length(t)/2*dt);
+  end
 end
 end
 
@@ -182,7 +189,12 @@ yData = yData(:); % assure column format
 x = -sort(-xGuess(:)); % assure column format, sort in descending order
 n = length(x);
 
-if  any(x >= 0), error('k must be strictly negative'), end
+if is_octave
+  % Octave compares complex values by magnitude, MATLAB by real part
+  if any(real(x) >= 0), error('k must be strictly negative'), end
+else
+  if  any(x >= 0), error('k must be strictly negative'), end
+end
 if  length(Options) < 5,  Options(5) = 1e-3; end
 if  Options(5) <= 0,  Options(5) = 1e-3; end
 
