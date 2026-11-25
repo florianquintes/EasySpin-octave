@@ -4,3 +4,4 @@ easyspin/*.asv
 easyspin/private/*.asv
 tests/*.asv
 scratch/
+benchmarks/results/
