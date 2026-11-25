@@ -28,7 +28,9 @@ if ismatrix(mat)
 else
   matInv = permute(mat,[2,1,3,4]);
   if is_octave
-    diff = abs(eye(3) - pagemtimes_(mat,matInv));
+    % full(): Octave's eye is a diagonal matrix object, which does not
+    % broadcast against N-D arrays
+    diff = abs(full(eye(3)) - pagemtimes_(mat,matInv));
   else
     diff = abs(eye(3) - pagemtimes(mat,matInv));
   end
