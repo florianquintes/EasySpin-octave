@@ -125,8 +125,10 @@ switch upper(strtrim(FileExtension))
     if (h<0), error(['Could not open ' FileName]); end
     processType = fread(h,16,'*char');  % first 16 characters
     fclose(h);
-    ok = regexp(processType.','^spin|^cAcqu|^endor|^pAcqu|^cidep|^sod|^iso|^ani','once');
-    if ~isempty(ok)
+    % Prefix check on raw bytes (the header may contain non-UTF-8 data)
+    jeolPrefixes = {'spin','cAcqu','endor','pAcqu','cidep','sod','iso','ani'};
+    ok = any(cellfun(@(p) strncmp(processType.',p,numel(p)),jeolPrefixes));
+    if ok
       FileFormat = 'JEOL';
     else
       error('Unsupported file extension %s',FileExtension);
