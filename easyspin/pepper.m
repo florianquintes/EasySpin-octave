@@ -43,6 +43,9 @@
 %      Transitions, Threshold
 %      GridSymmetry, GridFrame,
 %      Intensity, Sites
+%      nCPU                number of CPU cores for parallel simulation of
+%                          multiple components/isotopologues
+%                          (0 = all available, 1 = serial, default 1)
 %
 %   Output:
 %    x        field axis (in mT) or frequency axis (in GHz)
@@ -75,6 +78,10 @@ if nargout>3, error('Too many output arguments.'); end
 % Initialize options structure to zero if not given.
 if nargin<3, Opt = struct; end
 if isempty(Opt), Opt = struct; end
+
+% Keep copies of the unparsed input structures for parallel simulation
+ExpRaw = Exp;
+OptRaw = Opt;
 
 if ~isstruct(Sys) && ~iscell(Sys)
   error('The first input (Sys) must be a structure or a cell array of structures.');
@@ -289,7 +296,7 @@ Opt.Intensity = anisotropicIntensities;
 % Loop over components and isotopologues
 %==================================================================
 thirdOutput = nargout>=3;
-[xAxis,spec,info] = compisoloop(@pepper_single,Sys,Exp,Opt,SweepAutoRange,thirdOutput,separateSpectra);
+[xAxis,spec,info] = compisoloop(@pepper_single,Sys,Exp,Opt,SweepAutoRange,thirdOutput,separateSpectra,'pepper',false,{ExpRaw,OptRaw});
 
 % Output and plotting
 switch nargout

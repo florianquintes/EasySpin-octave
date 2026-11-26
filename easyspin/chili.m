@@ -53,6 +53,9 @@
 %      Verbosity      0: no display, 1: show info
 %      GridSymmetry   grid symmetry to use for powder simulation
 %      separate       subspectra output, '' (default) or 'components'
+%      nCPU           number of CPU cores for parallel simulation of
+%                     multiple components/isotopologues
+%                     (0 = all available, 1 = serial, default 1)
 %
 %   Output:
 %     B               magnetic field axis vector, in mT (for field sweeps)
@@ -82,6 +85,10 @@ end
 
 if nargin<3, Opt = struct; end
 if isempty(Opt), Opt = struct; end
+
+% Keep copies of the unparsed input structures for parallel simulation
+ExpRaw = Exp;
+OptRaw = Opt;
 
 if ~isfield(Opt,'Verbosity')
   Opt.Verbosity = 0; % print level
@@ -355,7 +362,7 @@ end
 % Loop over components and isotopologues
 %===============================================================================
 thirdOutput = nargout>=3;
-[xAxis,spec,info] = compisoloop(@chili_single,Sys,Exp,Opt,SweepAutoRange,thirdOutput,separateComponentSpectra);
+[xAxis,spec,info] = compisoloop(@chili_single,Sys,Exp,Opt,SweepAutoRange,thirdOutput,separateComponentSpectra,'chili',false,{ExpRaw,OptRaw});
 
 % Output and plotting
 switch nargout

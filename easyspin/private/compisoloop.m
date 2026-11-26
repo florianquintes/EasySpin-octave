@@ -6,22 +6,30 @@
 %                         (@pepper_single, @garlic_single, etc), called as
 %                         [x,spec,info] = simfcn(Sys,Exp,Opt)
 %   Sys                   spin system(s)
-%   Exp                   experimental parameters
-%   Opt                   simulation options
+%   Exp                   experimental parameters (parsed)
+%   Opt                   simulation options (parsed)
 %   autoRange             whether the sweep range should be determined automatically
 %   thirdOutput           whether the third output argument has been requested
 %   separateComponents    whether to return components/isotopologues separately
+%   topfcn                name of the top-level simulation function (e.g.
+%                         'pepper'). Used for parallel simulation of multiple
+%                         components/isotopologues (Opt.nCPU), default ''
 %   includeInverseDomain  whether to accumulate info.fd and return the
 %                         pulse EPR info fields (saffron), default false
+%   raw                   cell array {ExpRaw,OptRaw} with the unparsed
+%                         input structures of the top-level function, used
+%                         when simulating in parallel (Opt.nCPU>1), default {}
 %
 % Outputs:
 %   x      abscissa
 %   spec   simulated spectrum or time trace
 %   info   structure with additional information
 
-function [x,spec,info] = compisoloop(simfcn,Sys,Exp,Opt,autoRange,thirdOutput,separateSpectra,includeInverseDomain)
+function [x,spec,info] = compisoloop(simfcn,Sys,Exp,Opt,autoRange,thirdOutput,separateSpectra,topfcn,includeInverseDomain,raw)
 
-if nargin<8, includeInverseDomain = false; end
+if nargin<8, topfcn = ''; end
+if nargin<9, includeInverseDomain = false; end
+if nargin<10, raw = {}; end
 
 info = struct;
 
@@ -46,6 +54,56 @@ if autoRange
       str = 'Exp.Range or Exp.CenterSweep';
     end
     error('For multiple components, EasySpin cannot automatically determine a sweep range.\n Please specify sweep range manually using %s.',str);
+  end
+end
+
+% Assemble the list of single-isotopologue spin systems
+itemSys = cell(1,nTotalComponents);
+idx = 0;
+for c = 1:nComponents
+  for iIsotopologue = 1:nIsotopologues(c)
+    idx = idx + 1;
+    Sys_ = SysList{c}(iIsotopologue);
+    % Remove strain fields emptied by isotopologues (no strains left)
+    if isfield(Sys_,'StrainPars') && isempty(Sys_.StrainPars) && ...
+        isfield(Sys_,'StrainModes') && isempty(Sys_.StrainModes)
+      Sys_ = rmfield(Sys_,{'StrainPars','StrainModes'});
+    end
+    itemSys{idx} = Sys_;
+  end
+end
+
+% Simulate all isotopologues
+[nCPU] = p_ncpu(Opt);
+useParallel = nCPU>1 && nTotalComponents>1 && ~isempty(raw) && ~isempty(topfcn);
+if useParallel
+  % Run the top-level simulation function for each isotopologue in parallel
+  % workers, using the unparsed input structures. The workers get a copy of
+  % the raw options with nCPU and Verbosity set to 1 and 0, to avoid nested
+  % parallelization and worker log output.
+  OptWorker = raw{2};
+  OptWorker.nCPU = 1;
+  OptWorker.Verbosity = 0;
+  items = cell(1,nTotalComponents);
+  for i = 1:nTotalComponents
+    items{i} = {topfcn,itemSys{i},raw{1},OptWorker};
+  end
+  logmsg(1,'  simulating %d components/isotopologues in parallel on %d cores',nTotalComponents,nCPU);
+  res = parapply(@feval,items,nCPU,3);
+  % The workers run the top-level function, which applies the isotopologue
+  % weights again internally. Correct for that, so that the accumulation
+  % below applies each weight exactly once.
+  wcorr = ones(1,nTotalComponents);
+  for i = 1:nTotalComponents
+    isoTmp = isotopologues(itemSys{i},Opt.IsoCutoff);
+    wcorr(i) = 1/isoTmp(1).weight;
+  end
+else
+  wcorr = ones(1,nTotalComponents);
+  res = cell(1,nTotalComponents);
+  for i = 1:nTotalComponents
+    res{i} = cell(1,3);
+    [res{i}{:}] = simfcn(itemSys{i},Exp,Opt);
   end
 end
 
@@ -74,19 +132,20 @@ if thirdOutput
 end
 
 % Loop over all components and isotopologues
+idx = 0;
 for iComponent = 1:nComponents
 
   for iIsotopologue = 1:nIsotopologues(iComponent)
 
-    % Simulate single-isotopologue spectrum
-    Sys_ = SysList{iComponent}(iIsotopologue);
-    % Remove strain fields emptied by isotopologues (no strains left)
-    if isfield(Sys_,'StrainPars') && isempty(Sys_.StrainPars) && ...
-        isfield(Sys_,'StrainModes') && isempty(Sys_.StrainModes)
-      Sys_ = rmfield(Sys_,{'StrainPars','StrainModes'});
-    end
-    [x,spec_,info_] = simfcn(Sys_,Exp,Opt);
+    idx = idx + 1;
+    Sys_ = itemSys{idx};
+
+    [x,spec_,info_] = res{idx}{:};
+    spec_ = spec_*wcorr(idx);
     fdProvided = isfield(info_,'fd');
+    if fdProvided
+      info_.fd = info_.fd*wcorr(idx);
+    end
 
     % Accumulate or append spectra
     if separateSpectra
@@ -104,7 +163,6 @@ for iComponent = 1:nComponents
     end
 
     if thirdOutput
-      idx = idx + 1;
       info.Component = [info.Component iComponent];
       info.Isotopologue = [info.Isotopologue iIsotopologue];
       if any(nIsotopologues>1)

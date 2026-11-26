@@ -40,6 +40,9 @@
 %
 %  Opt:  simulation parameters
 %      Verbosity    log level (0 none, 1 normal, 2 very verbose)
+%      nCPU         number of CPU cores for parallel simulation of
+%                   multiple components/isotopologues
+%                   (0 = all available, 1 = serial, default 1)
 %      Method       method used to calculate line positions:
 %                     'exact' - Breit-Rabi solver
 %                     'perturb1','perturb2','perturb3','perturb4','perturb5'
@@ -69,6 +72,10 @@ switch nargin
   case 3
   otherwise, error('Wrong number of input parameters!');
 end
+
+% Keep copies of the unparsed input structures for parallel simulation
+ExpRaw = Exp;
+OptRaw = Opt;
 
 switch nargout
   case {0,1,2,3}
@@ -248,7 +255,7 @@ end
 % Loop over components and isotopologues
 %==================================================================
 thirdOutput = nargout>=3;
-[xAxis,spec,info] = compisoloop(@garlic_single,Sys,Exp,Opt,SweepAutoRange,thirdOutput,separateComponentSpectra);
+[xAxis,spec,info] = compisoloop(@garlic_single,Sys,Exp,Opt,SweepAutoRange,thirdOutput,separateComponentSpectra,'garlic',false,{ExpRaw,OptRaw});
 
 % Output and plotting
 switch nargout
