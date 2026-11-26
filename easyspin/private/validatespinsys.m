@@ -1289,12 +1289,14 @@ end
 
 %-------------------------------------------------------------------------------
 function ok = issize(A,siz)
-ok = isequal(size(A),siz);
+sizA = size(A);
+ok = numel(sizA)==numel(siz) && all(sizA==siz);
 end
 
 %-------------------------------------------------------------------------------
 function err = sizecheck(Sys,FieldName,siz)
-ok = isequal(size(Sys.(FieldName)),siz);
+sizA = size(Sys.(FieldName));
+ok = numel(sizA)==numel(siz) && all(sizA==siz);
 if ok
   err = '';
 else

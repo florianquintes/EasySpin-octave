@@ -186,41 +186,41 @@ if SysInput
     if nElectrons==1
       Aisotropic = numel(Sys.A)==nNucs;
     else
-      Aisotropic = isequal(size(Sys.A),[nNucs nElectrons]);
+      Aisotropic = (numel(size(Sys.A))==numel([nNucs nElectrons]) && all(size(Sys.A)==[nNucs nElectrons]));
     end
     if Aisotropic
       Sys.A = reshape(Sys.A,nNucs,nElectrons);
     end
-    Aaxial = isequal(size(Sys.A),[nNucs 2*nElectrons]);
-    Arhombic = isequal(size(Sys.A),[nNucs 3*nElectrons]);
-    Asym = isequal(size(Sys.A),[nNucs 6*nElectrons]);
-    Afull = isequal(size(Sys.A),[3*nNucs 3*nElectrons]);
+    Aaxial = (numel(size(Sys.A))==numel([nNucs 2*nElectrons]) && all(size(Sys.A)==[nNucs 2*nElectrons]));
+    Arhombic = (numel(size(Sys.A))==numel([nNucs 3*nElectrons]) && all(size(Sys.A)==[nNucs 3*nElectrons]));
+    Asym = (numel(size(Sys.A))==numel([nNucs 6*nElectrons]) && all(size(Sys.A)==[nNucs 6*nElectrons]));
+    Afull = (numel(size(Sys.A))==numel([3*nNucs 3*nElectrons]) && all(size(Sys.A)==[3*nNucs 3*nElectrons]));
     Aexchange = size(Sys.A,1)==nNucs; % for compatiblity with chem. exchange program
   end
   if isfield(Sys,'A_')
     if nElectrons==1
       A_isotropic = numel(Sys.A_)==nNucs;
     else
-      A_isotropic = isequal(size(Sys.A_),[nNucs nElectrons]);
+      A_isotropic = (numel(size(Sys.A_))==numel([nNucs nElectrons]) && all(size(Sys.A_)==[nNucs nElectrons]));
     end
-    A_axial = isequal(size(Sys.A_),[nNucs 2*nElectrons]);
-    A_rhombic = isequal(size(Sys.A_),[nNucs 3*nElectrons]);
+    A_axial = (numel(size(Sys.A_))==numel([nNucs 2*nElectrons]) && all(size(Sys.A_)==[nNucs 2*nElectrons]));
+    A_rhombic = (numel(size(Sys.A_))==numel([nNucs 3*nElectrons]) && all(size(Sys.A_)==[nNucs 3*nElectrons]));
   end
   if isfield(Sys,'Q')
     Qaxial = numel(Sys.Q)==nNucs;
     if Qaxial
       Sys.Q = Sys.Q(:);
     end
-    Qrhombic = isequal(size(Sys.Q),[nNucs 2]);
-    Qpvalues = isequal(size(Sys.Q),[nNucs 3]);
-    Qsym = isequal(size(Sys.Q),[nNucs 6]);
-    Qfull = isequal(size(Sys.Q),[3*nNucs 3]);
+    Qrhombic = (numel(size(Sys.Q))==numel([nNucs 2]) && all(size(Sys.Q)==[nNucs 2]));
+    Qpvalues = (numel(size(Sys.Q))==numel([nNucs 3]) && all(size(Sys.Q)==[nNucs 3]));
+    Qsym = (numel(size(Sys.Q))==numel([nNucs 6]) && all(size(Sys.Q)==[nNucs 6]));
+    Qfull = (numel(size(Sys.Q))==numel([3*nNucs 3]) && all(size(Sys.Q)==[3*nNucs 3]));
   end
   % Chemical shielding: one row (or one 3x3 block) per nucleus
   sigmaFull = false;
   nnFull = false;
   if isfield(Sys,'sigma') && ~isempty(Sys.sigma)
-    sigmaFull = isequal(size(Sys.sigma),[3*nNucs 3]);
+    sigmaFull = (numel(size(Sys.sigma))==numel([3*nNucs 3]) && all(size(Sys.sigma)==[3*nNucs 3]));
     if ~sigmaFull && numel(Sys.sigma)==nNucs
       Sys.sigma = Sys.sigma(:);
     end
@@ -231,7 +231,7 @@ if SysInput
     if numel(Sys.nn)==nNucPairs
       Sys.nn = Sys.nn(:);
     end
-    nnFull = ~isequal(size(Sys.nn),[nNucPairs 6]) && isequal(size(Sys.nn),[3*nNucPairs 3]);
+    nnFull = ~(numel(size(Sys.nn))==numel([nNucPairs 6]) && all(size(Sys.nn)==[nNucPairs 6])) && (numel(size(Sys.nn))==numel([3*nNucPairs 3]) && all(size(Sys.nn)==[3*nNucPairs 3]));
   end
 end
 
@@ -401,7 +401,7 @@ for iNuc = 1:nNucs
     
     % AFrame and QFrame
     if isfield(Sys,'AFrame')
-      if isequal(size(Sys.AFrame),[nNucs,nElectrons*3])
+      if (numel(size(Sys.AFrame))==numel([nNucs,nElectrons*3]) && all(size(Sys.AFrame)==[nNucs,nElectrons*3]))
         Groups(iNuc).AFrame = Sys.AFrame(iNuc,:);
       else
         error('Sys.AFrame has the wrong size.');

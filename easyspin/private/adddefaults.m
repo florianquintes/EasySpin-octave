@@ -49,23 +49,25 @@ if isempty(Structure); return; end
 
 Fields = fieldnames(Structure);
 
+% Match fields against the exact names, first case-sensitive, then
+% case-insensitive (single pass, instead of a search per field)
+[tfExact,locExact] = ismember(Fields,ExactFieldNames);
+[tfAny,locAny] = ismember(lower(Fields),lower(ExactFieldNames));
+
 for iF = 1:numel(Fields)
   Name = Fields{iF};
-  idxCorrect = find(strcmp(Name,ExactFieldNames)); % field present, correct capitalization
-  idxAny = find(strcmpi(Name,ExactFieldNames)); % field present, any capitalization
-
   % If there is a field with incorrect capitalization, but none with the
   % correct one, issue an error.
-  if isempty(idxCorrect) && ~isempty(idxAny)
-    error('\n   Supplied field ''%s'' is similar to ''%s''.\n   Please correct spelling or remove field.\n',Name,ExactFieldNames{idxAny(1)});
+  if ~tfExact(iF) && tfAny(iF)
+    error('\n   Supplied field ''%s'' is similar to ''%s''.\n   Please correct spelling or remove field.\n',Name,ExactFieldNames{locAny(iF)});
   end
 
   % If there is a field with correct capitalization, take that
   % and discard all fields with other capializations
-  if ~isempty(idxCorrect)
-    Name = ExactFieldNames{idxCorrect};
+  if tfExact(iF)
+    Name = ExactFieldNames{locExact(iF)};
   end
-  Value = Structure.(Name);
+  Value = Structure.(Fields{iF});
   Out.(Name) = Value;
 end
 

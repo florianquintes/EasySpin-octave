@@ -26,8 +26,7 @@ if nargout==0, help(mfilename); return; end
 %--------------------------------------------------------------
 persistent Elements IsotopeList
 % Read isotope data file only once per MATLAB session!
-if isempty(IsotopeList)
-  %disp('Loading nuclear isotope database...');
+if isempty(IsotopeList)  %disp('Loading nuclear isotope database...');
   % Determine data file name
   esPath = fileparts(which(mfilename));
   dataFileName = 'isotopedata.txt';
@@ -80,6 +79,25 @@ if ~ischar(Isotopes) && ~iscell(Isotopes)
   error('Argument must be a string or a cell array!');
 end
 
+% Return cached results if the isotope list was requested before (same
+% isotope lists occur many times, e.g. during fitting)
+persistent cacheKeys cacheVals
+if ischar(Isotopes)
+  cacheKey = Isotopes;
+elseif iscell(Isotopes) && ~isempty(Isotopes) && all(cellfun('isclass',Isotopes,'char'))
+  cacheKey = ['@' strjoin(Isotopes,'|')];
+else
+  cacheKey = '';
+end
+if ~isempty(cacheKey)
+  cacheIdx = find(strcmp(cacheKey,cacheKeys),1);
+  if ~isempty(cacheIdx)
+    varargout = cacheVals{cacheIdx};
+    varargout = varargout(1:nargout);
+    return
+  end
+end
+
 if ~iscell(Isotopes)
   Nucs = nucstring2list(Isotopes);
 else
@@ -128,5 +146,10 @@ end
 
 varargout = {Spin,gn,qm,Abund,Nucs};
 varargout = varargout(1:nargout);
+
+if ~isempty(cacheKey)
+  cacheKeys{end+1} = cacheKey;
+  cacheVals{end+1} = {Spin,gn,qm,Abund,Nucs};
+end
 
 end

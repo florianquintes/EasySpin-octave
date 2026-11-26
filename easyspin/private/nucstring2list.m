@@ -51,6 +51,16 @@ if isempty(str)
   return
 end
 
+% Return cached result if this string was parsed before (the same isotope
+% lists occur many times, e.g. during fitting)
+persistent cacheKeys cacheVals
+cacheKey = [str '#' ParseMode];
+cacheIdx = find(strcmp(cacheKey,cacheKeys),1);
+if ~isempty(cacheIdx)
+  Nucs = cacheVals{cacheIdx};
+  return
+end
+
 if ~ischar(str)
   error('Isotope list must be a string, not numeric.');
 end
@@ -85,3 +95,7 @@ for k = 1:nNuclei
   Nucs{k} = str(comma(k)+1:comma(k+1)-1);
 end
 Nucs = Nucs(1,~cellfun('isempty',Nucs)); % drop empty entries, keep size (1,n)
+
+if ~exist('cacheKeys','var'), cacheKeys = {}; cacheVals = {}; end
+cacheKeys{end+1} = cacheKey;
+cacheVals{end+1} = Nucs;
