@@ -59,19 +59,18 @@ end
 gamma = fwhm/sqrt(3);
 pre = 2/pi/sqrt(3);
 z = (x-x0)/gamma;
-switch diff
-  case -1
-    yabs = atan(2/sqrt(3)*z)/pi + 1/2;
-    ydisp = (1/2/pi)*log(3+4*z.^2);
-  case 0
-    yabs = pre/gamma./(1+4/3*z.^2);
-    ydisp = pre^2*pi/gamma*z./(1+4/3*z.^2);
-  case 1
-    yabs = -8/3*pre/gamma^2*z./(1+4/3*z.^2).^2;
-    ydisp = pre^2*pi/gamma^2*(1-4/3*z.^2)./(1+4/3*z.^2).^2;
-  case 2
-    yabs = 8/3*pre/gamma^3*(4*z.^2-1)./(1+4/3*z.^2).^3;
-    ydisp = pre^2*pi/gamma^3*2*4/3*z.*(4/3*z.^2-3)./(1+4/3*z.^2).^3;
+if diff==-1
+  yabs = atan(2/sqrt(3)*z)/pi + 1/2;
+  ydisp = (1/2/pi)*log(3+4*z.^2);
+elseif diff==0
+  yabs = pre/gamma./(1+4/3*z.^2);
+  ydisp = pre^2*pi/gamma*z./(1+4/3*z.^2);
+elseif diff==1
+  yabs = -8/3*pre/gamma^2*z./(1+4/3*z.^2).^2;
+  ydisp = pre^2*pi/gamma^2*(1-4/3*z.^2)./(1+4/3*z.^2).^2;
+elseif diff==2
+  yabs = 8/3*pre/gamma^3*(4*z.^2-1)./(1+4/3*z.^2).^3;
+  ydisp = pre^2*pi/gamma^3*2*4/3*z.*(4/3*z.^2-3)./(1+4/3*z.^2).^3;
 end
 
 % Phase rotation

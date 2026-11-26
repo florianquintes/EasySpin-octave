@@ -223,6 +223,10 @@ end % function
 % Based on char *PropertyID definition in qcpropfl.h from ORCA source code
 % (unclear which version...)
 function s = propertystring(ID)
+if ID==-1
+  s = 'termination';
+  return
+end
 switch ID
   case  0, s = 'SCF_DIP';
   case  1, s = 'SCF_POL';
@@ -278,9 +282,8 @@ switch ID
   case 45, s = 'QDNEVPT2_A';
   case 46, s = 'QDNEVPT2_Q';
   
-  case -1, s = 'termination';
-  
-  otherwise, s = 'unknown';
+  otherwise
+    s = 'unknown';
   
 end
 end

@@ -216,9 +216,11 @@ for iTest = 1:nTests
   % Run test, catch any errors
   % Test files define a function called test(), which does not agree with
   % the file name. str2func parses the file and triggers a warning about
-  % this in Octave. Suppress it.
+  % this in Octave. Suppress it. Also suppress the warning that Octave 11
+  % issues when parsing its own accumarray.m (which uses the ! operator).
   if is_octave
     warnState = warning('off','Octave:function-name-clash');
+    warning('off','Octave:language-extension');
   end
   testFcn = str2func(thisTestName);
   nArgsOut = nargout(testFcn);

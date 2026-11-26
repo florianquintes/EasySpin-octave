@@ -3,7 +3,7 @@ function [out,err] = parseoption(Stru,Field,Values)
 % Parses Fields specified as field Field in structure Stru, possibly
 % setting default values. NOT case sensitive!
 
-err = [];
+err = '';
 out = [];
 
 if isfield(Stru,Field)

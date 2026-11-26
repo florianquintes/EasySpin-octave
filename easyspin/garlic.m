@@ -458,10 +458,10 @@ for iNucGrp = 1:Sys.nNuclei
           if ~isreal(Bnew)
             error('Hyperfine coupling too large compared to microwave frequency. Cannot compute resonance field positions. Use pepper() instead.');
           end
-          if B_~=0, RelChangeB = 1 - Bnew./B_; end
+          if all(B_~=0), RelChangeB = 1 - Bnew./B_; end
           B_ = Bnew;
           gamman = gn(iNucGrp)*nmagn; % re-include NZI
-          if abs(RelChangeB)<Opt.ResFieldTolerance, break; end
+          if all(abs(RelChangeB)<Opt.ResFieldTolerance), break; end
         end
         if iter>maxIterationsDone, maxIterationsDone = iter; end
         if iter==Opt.MaxIterations

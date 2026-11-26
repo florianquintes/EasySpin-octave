@@ -171,15 +171,14 @@ function y = Gpoly(x,n)
 %   The derivatives of Dawson's function
 %   J. Quant. Spectrosc. Radiat. Transfer 11(11), 1729-1730, 1971.
 %   https://doi.org/10.1016/0022-4073(71)90151-8
-switch n
-  case -1
-    y = 0;
-  case 0
-    y = 1;
-  case 1
-    y = 2*x;
-  otherwise
-    y = 2*x.*Gpoly(x,n-1) - 2*n*Gpoly(x,n-2);
+if n==-1
+  y = 0;
+elseif n==0
+  y = 1;
+elseif n==1
+  y = 2*x;
+else
+  y = 2*x.*Gpoly(x,n-1) - 2*n*Gpoly(x,n-2);
 end
 end
 

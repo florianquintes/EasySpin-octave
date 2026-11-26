@@ -124,15 +124,18 @@ nOrientations = numel(Exp.phi);
 Opt.GridParams = [nOrientations,Opt.GridSize(1),grid.closedPhi,Opt.nOctants,grid.maxPhi];
 
 % Display information about orientational grid
-switch grid.nOctants
-  case -1, str = 'north pole (single point)';
-  case 0, str = 'a quarter of a meridian';
-  case 4, str = 'upper hemisphere';
-  case 2, str = 'half of upper hemisphere';
-  case 8, str = 'full sphere';
-  case 1, str = sprintf('%d octant of the upper hemisphere, maxPhi = %g*pi',Opt.nOctants,grid.maxPhi/pi);
-  otherwise
-    error('Unsupported number %d of grid octants.',Opt.nOctants);
+if grid.nOctants==-1
+  str = 'north pole (single point)';
+else
+  switch grid.nOctants
+    case 0, str = 'a quarter of a meridian';
+    case 4, str = 'upper hemisphere';
+    case 2, str = 'half of upper hemisphere';
+    case 8, str = 'full sphere';
+    case 1, str = sprintf('%d octant of the upper hemisphere, maxPhi = %g*pi',Opt.nOctants,grid.maxPhi/pi);
+    otherwise
+      error('Unsupported number %d of grid octants.',Opt.nOctants);
+  end
 end
 logmsg(1,'  integration region: %s',str);
 

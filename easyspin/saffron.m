@@ -1891,26 +1891,24 @@ if fastSimulationMode
   % Time axes, relaxation
   %=================================================================
   if ~isENDOR
-    switch Exp.ExperimentID
-      case -1
-        switch nDimensions
-          case 1
-            t1 = (0:Exp.nPoints-1)*Exp.dt;
-          case 2
-            t1 = (0:Exp.nPoints(1)-1)*Exp.dt(1);
-            t2 = (0:Exp.nPoints(2)-1)*Exp.dt(2);
-        end
-      case 1 % 2p-ESEEM
-        t1 = (0:Exp.nPoints-1)*Exp.dt + Exp.tau(1);
-      case 2 % 3p-ESEEM
-        t1 = (0:Exp.nPoints-1)*Exp.dt + Exp.tau(1) + Exp.T;
-      case 3 % 4p-ESEEM
-        t1 = (0:Exp.nPoints-1)*Exp.dt + Exp.T;
-      case 4 % HYSCORE
-        t1 = (0:Exp.nPoints(1)-1)*Exp.dt(1) + Exp.t1;
-        t2 = (0:Exp.nPoints(2)-1)*Exp.dt(2) + Exp.t2;
-      case 5 % Mims ENDOR
+    if Exp.ExperimentID==-1
+      if nDimensions==1
         t1 = (0:Exp.nPoints-1)*Exp.dt;
+      else
+        t1 = (0:Exp.nPoints(1)-1)*Exp.dt(1);
+        t2 = (0:Exp.nPoints(2)-1)*Exp.dt(2);
+      end
+    elseif Exp.ExperimentID==1 % 2p-ESEEM
+      t1 = (0:Exp.nPoints-1)*Exp.dt + Exp.tau(1);
+    elseif Exp.ExperimentID==2 % 3p-ESEEM
+      t1 = (0:Exp.nPoints-1)*Exp.dt + Exp.tau(1) + Exp.T;
+    elseif Exp.ExperimentID==3 % 4p-ESEEM
+      t1 = (0:Exp.nPoints-1)*Exp.dt + Exp.T;
+    elseif Exp.ExperimentID==4 % HYSCORE
+      t1 = (0:Exp.nPoints(1)-1)*Exp.dt(1) + Exp.t1;
+      t2 = (0:Exp.nPoints(2)-1)*Exp.dt(2) + Exp.t2;
+    elseif Exp.ExperimentID==5 % Mims ENDOR
+      t1 = (0:Exp.nPoints-1)*Exp.dt;
     end
 
     % Relaxation decays: T2 during electron coherence periods, T1 during
