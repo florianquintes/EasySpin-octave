@@ -53,6 +53,9 @@
 %                       specify whether or not to use a discrete model purely
 %                       to generate states and not quaternion orientations
 %
+%     nCPU              number of CPU cores for parallel trajectory
+%                       generation (0 = all available, 1 = serial, default 1)
+%
 % %     checkConvergence  if equal to 1, after the first nSteps of the 
 % %                       trajectories are calculated, both inter- and intra-
 % %                       trajectory convergence is checked using the Gelman-
@@ -281,11 +284,8 @@ end
 
 if ~Opt.statesOnly
   qStates = euler2quat(Orientations);
-  % initialize quaternion trajectories and their starting orientations
-  qTraj = zeros(4,Par.nSteps,Par.nTraj);
-  for iTraj = 1:Par.nTraj
-    qTraj(:,1,iTraj) = qStates(:,StatesStart(iTraj));
-  end
+else
+  qStates = [];
 end
  
 
@@ -300,14 +300,53 @@ stateTraj = zeros(nSteps,nTraj);
 stateTraj(1,:) = StatesStart;
 
 statesOnly = Opt.statesOnly;
-for iTraj = 1:nTraj
-  u = rand(1,nSteps);
-  state = stateTraj(1,iTraj);
-  for iStep = 2:nSteps
-    state = find(cumulTPM(state,:)>u(iStep-1),1);
-    stateTraj(iStep,iTraj) = state;
+
+[nCPU] = p_ncpu(Opt);
+if nCPU>1 && nTraj>1
+  % Parallel generation of the trajectories. Pre-generate all random
+  % numbers: the column-wise fills of rand(nSteps,nTraj) are identical to
+  % the sequential rand(1,nSteps) draws of the serial loop, so the
+  % trajectories are identical to the serial ones. The trajectories are
+  % split into contiguous slices, one per worker, to keep the number of
+  % parallel jobs (and thus the communication overhead) low.
+  U = rand(nSteps,nTraj);
+  nSlices = min(nCPU,nTraj);
+  sliceEnd = round(linspace(1,nTraj,nSlices+1));
+  items = cell(1,nSlices);
+  for iSlice = 1:nSlices
+    idx1 = sliceEnd(iSlice);
+    idx2 = sliceEnd(iSlice+1);
+    items{iSlice} = {U(:,idx1:idx2),StatesStart(idx1:idx2),cumulTPM,qStates,statesOnly};
+  end
+  logmsg(2,'  generating %d trajectories in parallel on %d cores',nTraj,nCPU);
+  res = parapply(@s_jumptrajslice,items,nCPU,2);
+  if ~statesOnly
+    qTraj = zeros(4,nSteps,nTraj);
+  end
+  for iSlice = 1:nSlices
+    idx1 = sliceEnd(iSlice);
+    idx2 = sliceEnd(iSlice+1);
+    stateTraj(:,idx1:idx2) = res{iSlice}{1};
     if ~statesOnly
-      qTraj(:,iStep,iTraj) = qStates(:,state);
+      qTraj(:,:,idx1:idx2) = res{iSlice}{2};
+    end
+  end
+else
+  if ~statesOnly
+    qTraj = zeros(4,nSteps,nTraj);
+    for iTraj = 1:nTraj
+      qTraj(:,1,iTraj) = qStates(:,StatesStart(iTraj));
+    end
+  end
+  for iTraj = 1:nTraj
+    u = rand(1,nSteps);
+    state = stateTraj(1,iTraj);
+    for iStep = 2:nSteps
+      state = find(cumulTPM(state,:)>u(iStep-1),1);
+      stateTraj(iStep,iTraj) = state;
+      if ~statesOnly
+        qTraj(:,iStep,iTraj) = qStates(:,state);
+      end
     end
   end
 end
