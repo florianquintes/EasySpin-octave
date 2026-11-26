@@ -10,6 +10,9 @@ FitOpt.IterFcn = [];
 FitOpt.IterationPrintFunction = @(str)str;
 FitOpt.InfoPrintFunction = @(str)str;
 
+info.nCPU = 'number of CPU cores for parallel computations (0 = all available, 1 = serial)';
+FitOpt.nCPU = 1;
+
 % Algorithm-specific parameters
 switch algorithm
   case 'Nelder-Mead simplex'

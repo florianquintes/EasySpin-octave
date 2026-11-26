@@ -43,6 +43,13 @@
 %                 of all datasets for global fitting
 %        .RandomSeed number to use as a seed for the random number generator
 %                 (default = [])
+%        .nCPU   number of CPU cores for parallel computations
+%                 (0 = all available, 1 = serial, default 1). For the
+%                 'montecarlo' and 'grid' methods, trials/grid points are
+%                 evaluated in parallel. For all methods, if the model
+%                 function is called with an Opt containing nCPU (e.g.
+%                 p0 = {Sys,Exp,Opt}), simulations are parallelized over
+%                 components/isotopologues.
 %
 % Output:
 %     fit           structure with fitting results
@@ -673,8 +680,15 @@ if nActiveParams>0
   else
     iterupdate = false;
   end
-  residualfun = @(x) residuals_(x,fitOpt,iterupdate);
-  rmsdfun = @(x) rmsd_(x,fitOpt,iterupdate);
+  % Monte Carlo and grid search parallelize their trial/point evaluations
+  % via FitOpt.nCPU. The simulations inside each evaluation then run
+  % serially, to avoid nested parallelization.
+  fitOptSim = fitOpt;
+  if fitOpt.AlgorithmID==3 || fitOpt.AlgorithmID==5
+    fitOptSim.nCPU = 1;
+  end
+  residualfun = @(x) residuals_(x,fitOptSim,iterupdate);
+  rmsdfun = @(x) rmsd_(x,fitOptSim,iterupdate);
   p0_active = p_start(activeParams);
   lb_active = lb(activeParams);
   ub_active = ub(activeParams);

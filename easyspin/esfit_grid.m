@@ -83,6 +83,22 @@ end
 
 % Evaluate function over grid
 %--------------------------------------------------------------------------
+[nCPU,FitOpt] = p_ncpu(FitOpt);
+
+% Probe whether fcn can be evaluated in a parallel worker (see
+% esfit_montecarlo). Fall back to serial evaluation if not.
+if nCPU>1
+  try
+    parapply(fcn,{lb,lb},nCPU,1);
+  catch
+    nCPU = 1;
+    warning('esfit:gridSerial',['Parallel grid-point evaluation is not ',...
+      'possible for this residual function (it likely relies on global ',...
+      'variables). Running serially. Use Opt.nCPU inside the model ',...
+      'function arguments to parallelize the simulations instead.']);
+  end
+end
+
 minF = Inf;
 bestx = NaN(nParams,1);
 startTime = tic;
@@ -90,12 +106,32 @@ elapsedTime = 0;
 stopCode = 0;
 nEvals = 0;
 iIteration = 0;
-for idx = 1:nGridPoints
-  
-  F = fcn(X(:,idx));
+idx = 0;
+Fbatch = cell(1,0);
+ibatch = 0;
+while stopCode==0 && idx<nGridPoints
+
+  % Evaluate the next batch of grid points (in parallel, if requested)
+  if ibatch==numel(Fbatch)
+    nb = min(nCPU,nGridPoints-idx);
+    items = cell(1,nb);
+    for k = 1:nb
+      items{k} = {X(:,idx+k)};
+    end
+    res = parapply(fcn,items,nCPU,1);
+    Fbatch = cell(1,nb);
+    for k = 1:nb
+      Fbatch{k} = res{k}{1};
+    end
+    ibatch = 0;
+  end
+  ibatch = ibatch+1;
+  idx = idx+1;
   nEvals = nEvals+1;
   iIteration = iIteration+1;
-  
+
+  F = Fbatch{ibatch};
+
   newbest = F<minF;
   if newbest
     minF = F;

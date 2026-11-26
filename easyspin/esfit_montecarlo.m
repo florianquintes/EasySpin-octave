@@ -8,8 +8,15 @@
 %    FitOpt ... options
 %       nTrials       number of trials
 %       maxTime       maximum time to run, in minutes
+%       nCPU          number of CPU cores for parallel trial evaluation
+%                     (0 = all available, 1 = serial)
 %       Verbosity    1, if progress information should be printed
 %       TolFun        error threshold below which fitting stops
+%
+% If FitOpt.nCPU is larger than 1, trials are evaluated in batches of
+% nCPU in parallel workers. Stopping criteria (time limit, user stop,
+% error threshold) are then applied per batch instead of per trial, and
+% up to nCPU-1 additional trials beyond the stopping point are evaluated.
 
 function [bestx,info] = esfit_montecarlo(fcn,lb,ub,FitOpt)
 
@@ -33,17 +40,57 @@ if any(lb>ub)
 end
 nParams = numel(lb);
 
+[nCPU,FitOpt] = p_ncpu(FitOpt);
+
+% Probe whether fcn can be evaluated in a parallel worker. Residual
+% functions that rely on global variables or on non-serializable function
+% handles (e.g. EasySpin's internal fitting residuals) cannot be
+% transmitted to workers. Fall back to serial evaluation in that case.
+if nCPU>1
+  try
+    parapply(fcn,{lb,lb},nCPU,1);
+  catch
+    nCPU = 1;
+    warning('esfit:montecarloSerial',['Parallel trial evaluation is not ',...
+      'possible for this residual function (it likely relies on global ',...
+      'variables). Running serially. Use Opt.nCPU inside the model ',...
+      'function arguments to parallelize the simulations instead.']);
+  end
+end
+
 Fmin = Inf;
 bestx = zeros(nParams,1);
 startTime = tic;
 elapsedTime = 0;
-  
+
 stopCode = 0;
-for iTrial = 1:FitOpt.nTrials
-  
-  X = lb + (ub-lb).*rand(nParams,1);
-  F = fcn(X);
-  
+iTrial = 0;
+Xbatch = zeros(nParams,0);
+Fbatch = cell(1,0);
+ibatch = 0;
+while stopCode==0 && iTrial<FitOpt.nTrials
+
+  % Evaluate the next batch of trials (in parallel, if requested)
+  if ibatch==numel(Fbatch)
+    nb = min(nCPU,FitOpt.nTrials-iTrial);
+    Xbatch = lb + (ub-lb).*rand(nParams,nb);
+    items = cell(1,nb);
+    for k = 1:nb
+      items{k} = {Xbatch(:,k)};
+    end
+    res = parapply(fcn,items,nCPU,1);
+    Fbatch = cell(1,nb);
+    for k = 1:nb
+      Fbatch{k} = res{k}{1};
+    end
+    ibatch = 0;
+  end
+  ibatch = ibatch+1;
+  iTrial = iTrial+1;
+
+  X = Xbatch(:,ibatch);
+  F = Fbatch{ibatch};
+
   newbest = F<Fmin;
   if newbest
     Fmin = F;
@@ -53,7 +100,7 @@ for iTrial = 1:FitOpt.nTrials
       FitOpt.IterationPrintFunction(str);
     end
   end
-    
+
   info.bestx = bestx;
   info.minF = Fmin;
   info.nEvals = iTrial;
@@ -65,13 +112,11 @@ for iTrial = 1:FitOpt.nTrials
     UserStop = false;
   end
   if UserStop, stopCode = 2; end
-  
+
   elapsedTime = toc(startTime)/60;
   if elapsedTime>FitOpt.maxTime, stopCode = 1; end
   if F<FitOpt.TolFun, stopCode = 3; end
-  
-  if stopCode, break; end
-  
+
 end
 
 if FitOpt.Verbosity>0
