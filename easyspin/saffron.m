@@ -8,6 +8,9 @@
 %     Sys   ... spin system with electron spin and ESEEM nuclei
 %     Exp   ... experimental parameters (time unit µs)
 %     Opt   ... simulation options
+%               nCPU: number of CPU cores for parallel simulation of
+%               orientations and of multiple components/isotopologues
+%               (0 = all available, 1 = serial, default 1)
 %
 %  Outputs:
 %     x       ... axis/axes for S, contains all indirect dimensions and for
@@ -41,6 +44,10 @@ if nargout>3, error('Too many output arguments.'); end
 % Initialize options structure if not given
 if nargin<3, Opt = struct; end
 if isempty(Opt), Opt = struct; end
+
+% Keep copies of the unparsed input structures for parallel simulation
+ExpRaw = Exp;
+OptRaw = Opt;
 
 if ~isstruct(Sys) && ~iscell(Sys)
   error('The first input (Sys) must be a structure or a cell array of structures.');
@@ -668,7 +675,7 @@ end
 thirdOutput = nargout>=3 | nargout==0;
 autoRange = false;
 includeInverseDomain = true;
-[x,data,info] = compisoloop(@saffron_single,Sys,Exp,Opt,autoRange,thirdOutput,separateComponentSpectra,includeInverseDomain);
+[x,data,info] = compisoloop(@saffron_single,Sys,Exp,Opt,autoRange,thirdOutput,separateComponentSpectra,'saffron',includeInverseDomain,{ExpRaw,OptRaw});
 
 switch nargout
   case 0
@@ -2118,43 +2125,54 @@ else  % if fastSimulationMode
   logmsg(1,'  propagating %d orientations',nOrientations);
   Field = Exp.Field;
 
-  parfor iOrientation = 1 : nOrientations
+  % Pack everything the per-orientation simulation needs
+  work.Field = Field;
+  work.FrameShift = Opt.FrameShift;
+  work.shiftedFrame = shiftedFrame;
+  work.Sz_total = Sz_total;
+  work.Sigma = Sigma;
+  work.userInitState = userInitState;
+  work.initStateBasis = initStateBasis;
+  work.rho_M = rho_M;
+  work.keep = keep;
+  work.Relaxation = Relaxation;
+  work.Det = Det;
+  work.Events = Events;
+  work.Vary = Vary;
 
-    Sys_L = rotatesystem(Sys,Orientations(iOrientation,:)); % mol->lab frame
-
-    Ham = ham(Sys_L,Field*[0 0 1]);  % lab frame
-    if shiftedFrame
-      [Ham,mSweights] = s_secularham(Ham,Sys.Spins,Sys.nElectrons);  % high-field approximation
-      minWeight(iOrientation) = min(mSweights);
+  [nCPU] = p_ncpu(Opt);
+  if nCPU>1 && nOrientations>1
+    logmsg(1,'  propagating orientations in parallel on %d cores',nCPU);
+    % Split the orientations into contiguous slices, one per worker, to
+    % keep the number of parallel jobs (and thus the communication
+    % overhead) low.
+    nSlices = min(nCPU,nOrientations);
+    sliceEnd = round(linspace(1,nOrientations,nSlices+1));
+    items = cell(1,nSlices);
+    for iSlice = 1:nSlices
+      idx1 = sliceEnd(iSlice);
+      idx2 = sliceEnd(iSlice+1);
+      items{iSlice} = {Sys,Orientations(idx1:idx2,:),work};
     end
-
-    % Initial state in the lab frame
-    Sigma_ = Sigma;
-    if userInitState
-      switch initStateBasis
-        case 'uncoupled'
-          U = spinrotation(Sys.Spins,Orientations(iOrientation,:));
-          Sigma_ = U'*rho_M*U;
-        case 'eigen'
-          Sigma_ = initstate(Sys_L,Ham);
-        case 'zerofield'
-          % zero-field states of the rotated spin system are in the lab frame
-          Sigma_ = initstate(Sys_L);
-      end
-      Sigma_(~keep) = 0;
+    res = parapply(@s_orientationslice,items,nCPU,4);
+    rawSignals = cell(1,nOrientations);
+    timeAxis = {res{1}{1}};  % time axis is the same for all orientations
+    minWeight = ones(1,nOrientations);
+    minOverlap = ones(1,nOrientations);
+    for iSlice = 1:nSlices
+      idx1 = sliceEnd(iSlice);
+      idx2 = sliceEnd(iSlice+1);
+      rawSignals(idx1:idx2) = res{iSlice}{2};
+      minWeight(idx1:idx2) = res{iSlice}{3};
+      minOverlap(idx1:idx2) = res{iSlice}{4};
     end
-
-    Ham = Ham - Opt.FrameShift*1e3*Sz_total;  % simulation frame (MHz)
-
-    Relaxation_ = Relaxation;
-    if ~isempty(Relaxation_)
-      [Relaxation_.Gamma,minOverlap(iOrientation)] = s_relaxationsuperoperator(Sys,Ham);
-      if isempty(Relaxation_.equilibriumState)
-        Relaxation_.equilibriumState = Sigma_;
-      end
+  else
+    rawSignals = cell(1,nOrientations);
+    timeAxis = cell(1,nOrientations);
+    for iOrientation = 1:nOrientations
+      [timeAxis{iOrientation},rawSignals{iOrientation},minWeight(iOrientation),minOverlap(iOrientation)] = ...
+        s_orientationwork(Sys,Orientations(iOrientation,:),work);
     end
-
-    [timeAxis{iOrientation}, rawSignals{iOrientation}] = s_thyme(Sigma_, Ham, Det, Events, Relaxation_, Vary);
   end
 
   if min(minWeight)<0.9
@@ -2446,48 +2464,6 @@ FreeR = PropR(idx);
 
 end
 
-
-% Returns spin system Sys transformed from the molecular frame to the lab
-% frame, with Euler angles angles_M2L = [phi theta chi] that describe the
-% transformation from molecular frame to lab frame.
-function Sys_L = rotatesystem(Sys_M,angles_M2L)
-
-Sys_L = Sys_M;
-
-R_M2L = erot(angles_M2L);  % molecular frame -> lab frame
-R_L2M = R_M2L.'; % lab frame -> molecular frame
-
-tensors = {'g', 'A', 'Q', 'D', 'ee', 'nn'};
-tensors2rotate = tensors(isfield(Sys_M,tensors));
-
-for t = 1:numel(tensors2rotate)
-  tFrame_ = [tensors2rotate{t} 'Frame'];
-  ang_M2T = Sys_M.(tFrame_);
-  ang_L2T = zeros(size(ang_M2T));
-  for iRow = 1:size(ang_M2T,1)
-    for iCol = 1:size(ang_M2T,2)/3
-      colidx = 3*(iCol-1)+1:3*iCol;
-      R_M2T = erot(ang_M2T(iRow,colidx)); % molecular frame -> tensor eigenframe
-      R_L2T = R_M2T*R_L2M;  % lab frame -> tensor eigenframe
-      ang_L2T(iRow,colidx) = eulang(R_L2T);
-    end
-  end
-  Sys_L.(tFrame_) = ang_L2T;
-end
-
-end
-
-%===============================================================================
-% Spin rotation operator for the mol->lab frame transformation, such that
-% H_L = U'*H_M*U and rho_L = U'*rho_M*U, consistent with rotatesystem
-function U = spinrotation(Spins,angles_M2L)
-
-U = 1;
-for S = Spins
-  U = kron(U,wignerd(S,angles_M2L(1),angles_M2L(2),angles_M2L(3)));
-end
-
-end
 
 %===============================================================================
 % Plotting function
