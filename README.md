@@ -15,6 +15,11 @@ releases, and the discussion forum, see the original project at
   No new features are added, no EasySpin bugs are fixed, and no changes are
   made that would drift this branch away from the main branch of EasySpin.
   All other branches of this repository are ignored.
+- One exception: parallel simulation on multiple CPU cores via the new
+  `Opt.nCPU` option (pepper/chili/garlic/salt/saffron, stochtraj_jump,
+  esfit). On Octave this uses the `parallel` package; on MATLAB the
+  Parallel Computing Toolbox. See the documentation of the individual
+  functions.
 - Everything else — the physics, the algorithms, the design — is the work of
   Stefan Stoll and his coauthors. This port changes the minimum necessary to
   run the code on Octave.

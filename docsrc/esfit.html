@@ -338,6 +338,13 @@ Optional seed for the random-number generator used by the fitting algorithms. Us
 </p>
 </div>
 
+<div class="optionfield"><code>FitOpt.nCPU</code></div>
+<div class="optiondescr">
+<p>
+Number of CPU cores used for parallel computations. <code>1</code> (default) runs serially, <code>0</code> uses all available cores, and any other positive integer gives the number of cores. For the <code>montecarlo</code> and <code>grid</code> fitting methods, trial simulations and grid points are evaluated in parallel batches. For all methods, parallel simulation of multiple components/isotopologues is used when the model input structures include an <code>Opt</code> with a <code>nCPU</code> field.
+</p>
+</div>
+
 <div class="optionfield"><code>FitOpt.Verbosity</code></div>
 <div class="optiondescr">
 <p>

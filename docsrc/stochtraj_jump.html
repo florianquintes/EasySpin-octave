@@ -172,6 +172,13 @@ If equal to 1, only return the trajectories of Markov states, in which case <cod
 
 <!--
 <div class="optionfield"><code>checkConvergence</code></div>
+<div class="optionfield"><code>nCPU</code></div>
+<div class="optiondescr">
+<p>
+Number of CPU cores used for parallel generation of the trajectories. <code>1</code> (default) runs serially, <code>0</code> uses all available cores, and any other positive integer gives the number of cores. Since trajectories are statistically independent, the results are the same as for serial simulation.
+</p>
+</div>
+
 <div class="optiondescr">
 0 (default), 1<br>
 If equal to 1, after the first <code>nSteps</code> of the trajectories are calculated, <code>stochtraj_diffusion</code> will check for both inter- and intra-trajectory convergence using the Gelman-Rubin R statistic (see A. Gelman and D. Rubin, Statistical Science 7, 457 (1992) for details). The trajectories are considered converged if <code>R &lt; 1+Opt.convTolerance</code>. If this condition is not satisfied after the <code>nSteps</code>, then propagation will be extended by either a length of time equal to the average correlation time or by 20% of the current trajectory length, whichever is larger.

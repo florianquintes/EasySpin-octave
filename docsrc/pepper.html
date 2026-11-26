@@ -361,6 +361,13 @@ Determines how much information <code>pepper</code> prints to the command window
 </div>
 
 <div class="optionfield"><code>GridSize</code>, <code>[N1]</code> or <code>[N1 N2]</code></div>
+<div class="optionfield"><code>nCPU</code></div>
+<div class="optiondescr">
+<p>
+Number of CPU cores used for parallel simulation of multiple components and isotopologues. <code>1</code> (default) runs serially, <code>0</code> uses all available cores, and any other positive integer gives the number of cores. Parallelization pays off only when the individual component spectra take a significant amount of time to compute, since starting the parallel workers introduces some overhead.
+</p>
+</div>
+
 <div class="optiondescr">
 <p>
 Determines the number of orientations (knots) in a powder simulation for which spectra are calculated.
