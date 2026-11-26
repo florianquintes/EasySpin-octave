@@ -308,6 +308,46 @@ Opt = struct('dt',2e-5);
 C(end+1) = mk('rfmixer_dsb','rfmixer',{tsig,sig,9.5e3,'DSB',Opt},2); %#ok<AGROW>
 
 % ======================================================================
+% parallel simulation (Opt.nCPU)
+% ======================================================================
+
+Sys1 = struct('g',[2.005 2.004 2.002],'Nucs','14N','A',[30 30 380],'weight',0.65);
+Sys2 = struct('g',[2.009 2.006 2.002],'Nucs','14N','A',[10 10 100],'weight',0.35);
+Exp = struct('mwFreq',9.5,'Range',[315 360],'nPoints',1500);
+C(end+1) = mk('pepper_multicomponent_n4','pepper',{{Sys1,Sys2},Exp,struct('nCPU',4)}); %#ok<AGROW>
+
+Sys = struct('g',[2.009 2.006 2.002],'Nucs','13C,13C','A',[100 100 300; 30 30 80]);
+Exp = struct('mwFreq',9.5,'Range',[310 370],'nPoints',1000);
+C(end+1) = mk('pepper_isotopologues','pepper',{Sys,Exp}); %#ok<AGROW>
+C(end+1) = mk('pepper_isotopologues_n4','pepper',{Sys,Exp,struct('nCPU',4)}); %#ok<AGROW>
+
+Sys = struct('S',1/2,'Nucs','14N,1H','A',[20 20 90; 2 2 8],'Q',[1.5 0]);
+Exp = struct('Field',340,'Sequence','2pESEEM','tau',0.150,'dt',0.010,'nPoints',301);
+C(end+1) = mk('saffron_2pESEEM_14N1H','saffron',{Sys,Exp,struct('GridSize',121)}); %#ok<AGROW>
+C(end+1) = mk('saffron_2pESEEM_14N1H_n4','saffron',{Sys,Exp,struct('GridSize',121,'nCPU',4)}); %#ok<AGROW>
+
+Sys = struct('S',1/2,'Nucs','14N,1H,1H,1H','A',[20 20 90; 3 3 10; 2 2 8; 1 1 5],'Q',[1.5 0 0 0]);
+Exp = struct('Field',340,'Sequence','2pESEEM','tau',0.150,'dt',0.010,'nPoints',3001);
+C(end+1) = mk('saffron_2pESEEM_4nuclei','saffron',{Sys,Exp,struct('GridSize',61)}); %#ok<AGROW>
+C(end+1) = mk('saffron_2pESEEM_4nuclei_n4','saffron',{Sys,Exp,struct('GridSize',61,'nCPU',4)}); %#ok<AGROW>
+
+Sys = struct('TransRates',[-2 1 1; 1 -2 1; 1 1 -2]*2e6,'Orientations',[0 0 0; 0.3 0.2 0.1; pi/2 0 0].');
+Par = struct('dt',1e-7,'nSteps',20000,'nTraj',40);
+C(end+1) = mk('stochtraj_jump_40traj','stochtraj_jump',{Sys,Par,struct('statesOnly',true)},2); %#ok<AGROW>
+C(end+1) = mk('stochtraj_jump_40traj_n4','stochtraj_jump',{Sys,Par,struct('statesOnly',true,'nCPU',4)},2); %#ok<AGROW>
+
+SysFit.g = [2 2.1];
+SysFit.lw = 10;
+ExpFit.Field = 350;
+ExpFit.mwRange = [9.5 10.5];
+spcFit = pepper(SysFit,ExpFit);
+Vary.g = [0.02 0.02];
+FitOpt = struct('Verbosity',0,'Method','montecarlo fcn','nTrials',200);
+C(end+1) = mk('esfit_montecarlo200','esfit',{spcFit,@pepper,{SysFit,ExpFit},{Vary},FitOpt}); %#ok<AGROW>
+FitOpt.nCPU = 4;
+C(end+1) = mk('esfit_montecarlo200_n4','esfit',{spcFit,@pepper,{SysFit,ExpFit},{Vary},FitOpt}); %#ok<AGROW>
+
+% ======================================================================
 
 cases = struct('name',{},'func',{},'args',{},'nout',{});
 for k = 1:numel(C)
